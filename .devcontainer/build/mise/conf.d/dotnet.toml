@@ -1,0 +1,5 @@
+[tools.dotnet]
+version = "11.0.100"
+
+[tool_alias]
+dotnet = "core:dotnet"

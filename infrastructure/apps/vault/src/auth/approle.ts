@@ -33,7 +33,7 @@ export const proxyAuth = (options?: ComponentResourceOptions) => {
 			roleName: "devcontainer-admin",
 			bindSecretId: true,
 			secretIdNumUses: 0,
-			secretIdTtl: 86400,
+			secretIdTtl: 0,
 			tokenPolicies: [policy.name],
 			tokenType: "service",
 			tokenTtl: 3600,

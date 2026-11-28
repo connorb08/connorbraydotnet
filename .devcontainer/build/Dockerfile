@@ -33,9 +33,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 EOF
 
 WORKDIR /install
+ENV MISE_TRUSTED_CONFIG_PATHS=/install
 
-COPY mise.toml packages.toml tools.toml mise.lock ./
-COPY .mise/locks/ .mise/locks/
+COPY mise.toml ./
+COPY mise/ mise/
+# COPY .mise/locks/ .mise/locks/
 COPY ./files ./files
 RUN --mount=type=cache,id=mise-cache-${ARCH},target=/var/cache/mise,sharing=locked \
     mise install --locked
@@ -54,18 +56,24 @@ COPY --from=builder /output /
 
 FROM base AS final
 
-ENV MISE_DATA_DIR="/mise" \
-    MISE_EXPERIMENTAL="1" \
-    MISE_INSTALL_LAYOUT="identity" \
+# MISE_EXPERIMENTAL="1" \
+# MISE_INSTALL_LAYOUT="identity" \
+ENV MISE_SYSTEM_DATA_DIR="/usr/local/share/mise" \
+    MISE_SYSTEM_INSTALLS_DIR="/usr/local/share/mise/installs" \
+    MISE_SYSTEM_SHIMS_DIR="/usr/local/share/mise/shims" \
     MISE_SYSTEM_CONFIG_DIR="/etc/mise" \
+    MISE_TMP_DIR="/tmp/mise" \
+    XDG_DATA_HOME="/share" \
     XDG_CONFIG_HOME="/config" \
     XDG_CACHE_HOME="/cache" \
+    XDG_STATE_HOME="/state" \
     MISE_CONFIG_DIR="/config/mise" \
+    MISE_STATE_DIR="/state/mise" \
+    MISE_CACHE_DIR="/cache/mise" \
+    MISE_DATA_DIR="/share/mise" \
     DOCKER_CONFIG="/config/docker" \
-    PATH="/mise/shims:${PATH}" \
-    LANG="en_US.UTF-8" \
-    LANGUAGE="en_US:en" \
-    LC_ALL="en_US.UTF-8"
+    MISE_DOWNLOADS_DIR="/cache/mise/downloads" \
+    PATH="/usr/local/share/mise/shims:${PATH}"
 
 SHELL ["/bin/bash", "-e", "-u", "-o", "pipefail", "-c"]
 
@@ -100,9 +108,13 @@ COPY --chmod=0755 files/docker/cli-plugins/ /usr/local/lib/docker/cli-plugins/
 RUN sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen \
     && locale-gen
 
+ENV LANG="en_US.UTF-8" \
+    LANGUAGE="en_US:en" \
+    LC_ALL="en_US.UTF-8"
+
 # 2. Set up directories, symlinks, and ownership
-RUN install -d -o $USER_NAME -g $USER_NAME /cache /config /config/bashrc.d /config/docker /config/mise /workspace /home/dev \
-    && chown -R $USER_NAME:$USER_NAME /cache /config /workspace /home/dev /mise \
+RUN install -d -o $USER_NAME -g $USER_NAME /cache /config /config/bashrc.d /config/docker /config/mise /share /state /workspace /home/dev \
+    && chown -R $USER_NAME:$USER_NAME /cache /config /share /state /workspace /home/dev /usr/local/share/mise \
     && ln -sT /config/docker /home/dev/.docker \
     && chown -h $USER_NAME:$USER_NAME /home/dev/.docker
 

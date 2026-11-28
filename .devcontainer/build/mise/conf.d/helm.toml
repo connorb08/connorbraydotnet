@@ -1,0 +1,5 @@
+[tools.helm]
+version = "4.3.1"
+
+[tool_alias]
+helm = "aqua:helm/helm"

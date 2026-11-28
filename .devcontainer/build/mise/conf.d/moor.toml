@@ -1,0 +1,5 @@
+[tools.moor]
+version = "2.19.7"
+
+[tool_alias]
+moor = "aqua:walles/moor"

@@ -1,0 +1,5 @@
+[tools.starship]
+version = "1.27.0"
+
+[tool_alias]
+starship = "aqua:starship/starship"

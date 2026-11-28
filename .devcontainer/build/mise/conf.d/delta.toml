@@ -1,0 +1,5 @@
+[tools.delta]
+version = "0.22.0"
+
+[tool_alias]
+delta = "aqua:dandavison/delta"

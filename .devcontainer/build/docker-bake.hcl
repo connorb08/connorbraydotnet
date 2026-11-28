@@ -34,6 +34,24 @@ function "cache_to" {
     result = WRITE_CACHE && cache_ref(repo) != "" ? ["type=registry,ref=${cache_ref(repo)},mode=max"] : []
 }
 
+// target "base" {
+//     target = "base"
+//     cache-from = cache_from("devenv-base")
+//     cache-to   = cache_to("devenv-base")
+//     args = {
+//         ARCH         = ARCH // keys the per-architecture mise cache mount
+//     }
+// }
+
+// target "tools" {
+//     target = "tools"
+//     cache-from = cache_from("devenv-tools")
+//     cache-to   = cache_to("devenv-tools")
+//     args = {
+//         ARCH         = ARCH // keys the per-architecture mise cache mount
+//     }
+// }
+
 
 target "base" {
     target = "oci-base"
@@ -72,11 +90,16 @@ target "registry" {
     output = ["type=registry"]
 }
 
-// One build, two outputs, each with its own name.
-target "all" {
-    inherits = ["final"]
-    output = [
-        "type=docker,name=devenv:${TAG}",
-        "type=registry,name=${image_fqdn("devenv", TAG)}",
-    ]
+target "base-cache" {
+    inherits = ["base"]
+    output = ["type=cacheonly"]
 }
+
+// One build, two outputs, each with its own name.
+// target "all" {
+//     inherits = ["final"]
+//     output = [
+//         "type=docker,name=devenv:${TAG}",
+//         "type=registry,name=${image_fqdn("devenv", TAG)}",
+//     ]
+// }

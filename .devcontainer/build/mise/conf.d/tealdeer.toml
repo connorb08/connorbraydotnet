@@ -1,0 +1,5 @@
+[tools.tealdeer]
+version = "1.9.1"
+
+[tool_alias]
+tealdeer = "aqua:tealdeer-rs/tealdeer"

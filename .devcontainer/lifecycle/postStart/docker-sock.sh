@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+
 set -euo pipefail
 
 DOCKER_SOCK="/var/run/docker.sock"

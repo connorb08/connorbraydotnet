@@ -1,0 +1,5 @@
+[tools.tree-sitter]
+version = "0.27.2"
+
+[tool_alias]
+tree-sitter = "aqua:tree-sitter/tree-sitter"

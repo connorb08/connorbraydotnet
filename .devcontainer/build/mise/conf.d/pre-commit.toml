@@ -1,0 +1,5 @@
+[tools.pre-commit]
+version = "4.7.0"
+
+[tool_alias]
+pre-commit = "aqua:pre-commit/pre-commit"

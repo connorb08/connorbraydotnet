@@ -1,0 +1,5 @@
+[tools.vault]
+version = "2.2.1"
+
+[tool_alias]
+vault = "aqua:hashicorp/vault"

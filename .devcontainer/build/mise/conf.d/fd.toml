@@ -1,0 +1,5 @@
+[tools.fd]
+version = "10.5.1"
+
+[tool_alias]
+fd = "aqua:sharkdp/fd"

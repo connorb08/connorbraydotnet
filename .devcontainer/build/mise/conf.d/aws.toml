@@ -1,0 +1,5 @@
+[tools.aws]
+version = "2.39.6"
+
+[tool_alias]
+aws = "aqua:aws/aws-cli"

@@ -1,0 +1,5 @@
+[tools.hyperfine]
+version = "2.0.0"
+
+[tool_alias]
+hyperfine = "aqua:sharkdp/hyperfine"

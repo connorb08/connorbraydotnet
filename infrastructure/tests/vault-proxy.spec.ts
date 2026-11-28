@@ -14,10 +14,146 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const startup = new URL(
-	"../../.devcontainer/lifecycle/postStartCommand.sh",
+	"../../.devcontainer/lifecycle/postStart/vault-proxy.sh",
 	import.meta.url,
 );
 const proxyConfig = new URL("../../.devcontainer/proxy-config.hcl", import.meta.url);
+const postStart = new URL(
+	"../../.devcontainer/lifecycle/postStart/_index.sh",
+	import.meta.url,
+);
+const awsCredentials = new URL("../../.devcontainer/aws/credentials.sh", import.meta.url);
+
+function runAwsCredentials(response: unknown, curlStatus = 0) {
+	const directory = mkdtempSync(join(tmpdir(), "vault-aws-test-"));
+	try {
+		writeFileSync(join(directory, "response.json"), JSON.stringify(response));
+		writeFileSync(
+			join(directory, "curl"),
+			`#!/bin/sh
+printf '%s\\n' "$@" > "$TEST_STATE/curl-args"
+if [ "$TEST_CURL_STATUS" != 0 ]; then
+  printf 'Vault proxy request failed\\n' >&2
+  exit "$TEST_CURL_STATUS"
+fi
+cat "$TEST_STATE/response.json"
+`,
+			{ mode: 0o755 },
+		);
+		const result = spawnSync("bash", [awsCredentials.pathname], {
+			env: {
+				...process.env,
+				PATH: `${directory}:${process.env.PATH}`,
+				TEST_STATE: directory,
+				TEST_CURL_STATUS: String(curlStatus),
+				VAULT_ADDR: "https://upstream.example.com",
+				VAULT_TOKEN: "must-not-be-forwarded",
+			},
+			encoding: "utf8",
+			timeout: 5000,
+		});
+		return {
+			...result,
+			args: readFileSync(join(directory, "curl-args"), "utf8"),
+		};
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+}
+
+test("AWS credential process fetches STS credentials only through the local proxy", () => {
+	const before = Math.floor(Date.now() / 1000);
+	const result = runAwsCredentials({
+		lease_duration: 3600,
+		data: {
+			access_key: "test-access-key",
+			secret_key: "test-secret-key",
+			security_token: "test-session-token",
+		},
+	});
+	expect(result.status).toBe(0);
+	expect(result.stderr).toBe("");
+	const credentials = JSON.parse(result.stdout);
+	expect(credentials).toEqual({
+		Version: 1,
+		AccessKeyId: "test-access-key",
+		SecretAccessKey: "test-secret-key",
+		SessionToken: "test-session-token",
+		Expiration: expect.any(String),
+	});
+	const expires = Date.parse(credentials.Expiration) / 1000;
+	expect(expires).toBeGreaterThanOrEqual(before + 3600);
+	expect(expires).toBeLessThanOrEqual(Math.floor(Date.now() / 1000) + 3600);
+	expect(result.args).toContain("http://127.0.0.1:8100/v1/aws/sts/admin");
+	expect(result.args).not.toContain("upstream.example.com");
+	expect(result.args).not.toContain("must-not-be-forwarded");
+});
+
+test("AWS credential process preserves proxy request failures without emitting credentials", () => {
+	const result = runAwsCredentials({}, 22);
+	expect(result.status).toBe(22);
+	expect(result.stdout).toBe("");
+	expect(result.stderr).toContain("Vault proxy request failed");
+});
+
+test("AWS credential process rejects incomplete credentials and invalid leases", () => {
+	const data = {
+		access_key: "test-access-key",
+		secret_key: "test-secret-key",
+		security_token: "test-session-token",
+	};
+	for (const response of [
+		{ lease_duration: 3600, data: { ...data, security_token: "" } },
+		{ lease_duration: 0, data },
+		{ lease_duration: "3600", data },
+		{ errors: ["permission denied"] },
+	]) {
+		const result = runAwsCredentials(response);
+		expect(result.status).not.toBe(0);
+		expect(result.stdout).toBe("");
+		expect(result.stderr).toContain("Vault returned invalid AWS STS credentials");
+	}
+});
+
+test("post-start dispatches Bash scripts from the devcontainer command shell", () => {
+	const directory = mkdtempSync(join(tmpdir(), "post-start-test-"));
+	try {
+		const runner = join(directory, "_index.sh");
+		writeFileSync(runner, readFileSync(postStart), { mode: 0o755 });
+		writeFileSync(
+			join(directory, "first.sh"),
+			'#!/usr/bin/env bash\nset -euo pipefail\n[[ -n "$BASH_VERSION" ]]\nread -r value < <(printf "bash\\n")\nprintf "%s\\n" "$value"\n',
+		);
+		writeFileSync(join(directory, "second.sh"), 'printf "second\\n"\n');
+		const result = spawnSync("/bin/sh", ["-c", '"$1"', "sh", runner], {
+			encoding: "utf8",
+			timeout: 5000,
+		});
+		expect(result.status).toBe(0);
+		expect(result.stdout).toBe("bash\nsecond\n");
+		expect(result.stderr).toBe("");
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+});
+
+test("post-start stops and preserves a child script failure", () => {
+	const directory = mkdtempSync(join(tmpdir(), "post-start-test-"));
+	try {
+		const runner = join(directory, "_index.sh");
+		writeFileSync(runner, readFileSync(postStart), { mode: 0o755 });
+		writeFileSync(join(directory, "first.sh"), "exit 7\n");
+		writeFileSync(join(directory, "second.sh"), 'printf "unexpected\\n"\n');
+		const result = spawnSync("/bin/sh", ["-c", '"$1"', "sh", runner], {
+			encoding: "utf8",
+			timeout: 5000,
+		});
+		expect(result.status).toBe(7);
+		expect(result.stdout).toBe("");
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+});
 
 function fixture() {
 	const directory = mkdtempSync(join(tmpdir(), "vault-proxy-test-"));

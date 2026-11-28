@@ -1,0 +1,5 @@
+[tools.gopass]
+version = "1.17.5"
+
+[tool_alias]
+gopass = "aqua:gopasspw/gopass"

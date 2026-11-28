@@ -1,0 +1,5 @@
+[tools.docker-compose]
+version = "5.7.0"
+
+[tool_alias]
+docker-compose = "aqua:docker/compose"

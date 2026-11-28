@@ -1,0 +1,5 @@
+[tools.bitwarden]
+version = "2026.10.1"
+
+[tool_alias]
+bitwarden = "aqua:bitwarden/clients"

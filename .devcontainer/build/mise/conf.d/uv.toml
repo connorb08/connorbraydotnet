@@ -1,0 +1,5 @@
+[tools.uv]
+version = "0.13.9"
+
+[tool_alias]
+uv = "aqua:astral-sh/uv"

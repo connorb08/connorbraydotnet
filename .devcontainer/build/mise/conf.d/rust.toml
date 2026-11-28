@@ -1,0 +1,5 @@
+[tools.rust]
+version = "1.99.1"
+
+[tool_alias]
+rust = "core:rust"

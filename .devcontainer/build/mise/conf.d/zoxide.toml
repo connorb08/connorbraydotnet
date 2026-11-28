@@ -1,0 +1,5 @@
+[tools.zoxide]
+version = "0.10.0"
+
+[tool_alias]
+zoxide = "aqua:ajeetdsouza/zoxide"

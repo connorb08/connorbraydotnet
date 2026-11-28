@@ -1,0 +1,5 @@
+[tools.fzf]
+version = "0.75.0"
+
+[tool_alias]
+fzf = "aqua:junegunn/fzf"

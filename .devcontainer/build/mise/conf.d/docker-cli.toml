@@ -1,0 +1,5 @@
+[tools.docker-cli]
+version = "29.9.3"
+
+[tool_alias]
+docker-cli = "aqua:docker/cli"

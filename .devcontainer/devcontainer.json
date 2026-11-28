@@ -6,11 +6,7 @@
 	"overrideCommand": false,
 	"onCreateCommand": "${containerWorkspaceFolder}/.devcontainer/lifecycle/onCreateCommand.sh",
 	"postCreateCommand": "${containerWorkspaceFolder}/.devcontainer/lifecycle/postCreateCommand.sh",
-	"postStartCommand": {
-		"vault-proxy": "${containerWorkspaceFolder}/.devcontainer/lifecycle/postStart/vault-proxy.sh",
-		"docker-sock": "${containerWorkspaceFolder}/.devcontainer/lifecycle/postStart/docker-sock.sh",
-		"sync-config": "${containerWorkspaceFolder}/.devcontainer/lifecycle/postStart/sync-config.sh"
-	},
+	"postStartCommand": "${containerWorkspaceFolder}/.devcontainer/lifecycle/postStart/_index.sh",
 	"runArgs": [
 		"--hostname=devenv",
 		"--name=devenv",
@@ -21,6 +17,9 @@
 	"mounts": [
 		// mise build cache
 		// docker build cache
+		"source=${localEnv:HOME}/config-sync/dotfiles/fnox,target=/config/fnox,type=bind,readonly",
+		"source=${localEnv:HOME}/.config/gopass,target=/config/gopass,type=bind",
+		"source=${localEnv:HOME}/.local/share/gopass,target=/share/gopass,type=bind",
 		"type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock",
 		"type=volume,source=devenv-cache,target=/cache",
 		"type=volume,source=devenv-config,target=/config",
@@ -33,8 +32,11 @@
 		"DOCKER_HOST": "unix:///var/run/docker.sock",
 		"KUBECONFIG": "/config/kube/config",
 		"NODE_VERSION": "26.3.0",
+		"XDG_DATA_HOME": "/share",
 		"WORKSPACE_PATH": "${containerWorkspaceFolder}",
-		"VAULT_ADDR": "http://127.0.0.1:8100"
+		"GOPASS_CONFIG": "/config/gopass-container.conf",
+		"VAULT_ADDR": "http://127.0.0.1:8100",
+		"AWS_CONFIG_FILE": "${containerWorkspaceFolder}/.devcontainer/aws/config"
 	},
 	"customizations": {
 		"vscode": {

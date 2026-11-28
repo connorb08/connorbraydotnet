@@ -1,0 +1,5 @@
+[tools.node]
+version = "26.13.1"
+
+[tool_alias]
+node = "core:node"

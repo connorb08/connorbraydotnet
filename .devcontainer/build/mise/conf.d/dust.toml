@@ -1,0 +1,5 @@
+[tools.dust]
+version = "1.2.7"
+
+[tool_alias]
+dust = "aqua:bootandy/dust"

@@ -1,0 +1,5 @@
+[tools.carapace]
+version = "1.8.5"
+
+[tool_alias]
+carapace = "aqua:carapace-sh/carapace-bin"

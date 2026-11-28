@@ -1,4 +1,3 @@
-
 [bootstrap.packages]
 "apt:acl" = "latest"
 "apt:bash-completion" = "latest"
@@ -7,6 +6,7 @@
 "apt:curl" = "latest"
 "apt:dnsutils" = "latest"
 "apt:file" = "latest"
+"apt:fish" = "latest"
 "apt:gettext-base" = "latest"
 "apt:git" = "latest"
 "apt:gnupg2" = "latest"

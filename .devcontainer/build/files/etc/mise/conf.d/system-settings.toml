@@ -1,0 +1,12 @@
+[settings]
+experimental = true
+registry_floating = true
+install_layout = "identity"
+system_installs_dir = "/usr/local/share/mise/installs"
+shims_dir = "/usr/local/share/mise/shims"
+system_shims_dir = "/usr/local/share/mise/shims"
+
+[settings.write_targets]
+tools = "/etc/mise/conf.d/globals/tools.toml"
+packages = "/etc/mise/conf.d/globals/packages.toml"
+dotfiles = "/etc/mise/conf.d/globals/dotfiles.toml"

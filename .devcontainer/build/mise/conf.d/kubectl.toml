@@ -1,0 +1,5 @@
+[tools.kubectl]
+version = "1.37.2"
+
+[tool_alias]
+kubectl = "aqua:kubernetes/kubernetes/kubectl"

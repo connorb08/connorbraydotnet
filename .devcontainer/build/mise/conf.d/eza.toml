@@ -1,0 +1,5 @@
+[tools.eza]
+version = "0.23.5"
+
+[tool_alias]
+eza = "aqua:eza-community/eza"

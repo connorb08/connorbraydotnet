@@ -1,0 +1,5 @@
+[tools.gitleaks]
+version = "8.30.1"
+
+[tool_alias]
+gitleaks = "aqua:gitleaks/gitleaks"

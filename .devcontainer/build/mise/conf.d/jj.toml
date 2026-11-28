@@ -1,0 +1,5 @@
+[tools.jj]
+version = "0.47.1"
+
+[tool_alias]
+jj = "aqua:jj-vcs/jj"

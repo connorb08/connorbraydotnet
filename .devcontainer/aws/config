@@ -1,0 +1,3 @@
+[default]
+region = us-east-2
+credential_process = bash -c 'exec bash "$WORKSPACE_PATH/.devcontainer/aws/credentials.sh"'

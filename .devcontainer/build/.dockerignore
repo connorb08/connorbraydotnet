@@ -3,5 +3,9 @@
 !mise.lock
 !packages.toml
 !tools.toml
+!mise/
+mise/*
+!mise/mise.lock
+!mise/conf.d/
 !files/
 !.mise/locks/

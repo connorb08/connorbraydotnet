@@ -1,0 +1,5 @@
+[tools.bun]
+version = "1.4.4"
+
+[tool_alias]
+bun = "core:bun"

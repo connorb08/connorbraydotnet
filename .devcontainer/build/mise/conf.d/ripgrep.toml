@@ -1,0 +1,5 @@
+[tools.ripgrep]
+version = "15.2.0"
+
+[tool_alias]
+ripgrep = "aqua:BurntSushi/ripgrep"

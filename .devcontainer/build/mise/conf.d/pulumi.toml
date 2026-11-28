@@ -1,0 +1,5 @@
+[tools.pulumi]
+version = "3.274.1"
+
+[tool_alias]
+pulumi = "aqua:pulumi/pulumi"

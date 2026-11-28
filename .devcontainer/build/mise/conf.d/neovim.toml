@@ -1,0 +1,5 @@
+[tools.neovim]
+version = "0.12.6"
+
+[tool_alias]
+neovim = "aqua:neovim/neovim"

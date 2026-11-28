@@ -1,0 +1,5 @@
+[tools.git-lfs]
+version = "3.8.1"
+
+[tool_alias]
+git-lfs = "aqua:git-lfs/git-lfs"

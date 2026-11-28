@@ -1,0 +1,5 @@
+[tools.gh]
+version = "2.103.3"
+
+[tool_alias]
+gh = "aqua:cli/cli"

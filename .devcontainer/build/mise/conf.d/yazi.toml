@@ -1,0 +1,5 @@
+[tools.yazi]
+version = "26.9.1"
+
+[tool_alias]
+yazi = "aqua:sxyazi/yazi"
