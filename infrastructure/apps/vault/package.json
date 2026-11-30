@@ -7,7 +7,8 @@
 		"inf-shared": "workspace:*"
 	},
 	"devDependencies": {
-		"inf-amazon": "workspace:*"
+		"inf-amazon": "workspace:*",
+		"inf-apps-auth": "workspace:*"
 	},
 	"scripts": {
 		"build": "tsc -p tsconfig.json",

@@ -12,6 +12,9 @@
 		},
 		{
 			"path": "../../cloud/amazon"
+		},
+		{
+			"path": "../authentik"
 		}
 	]
 }

@@ -86,7 +86,6 @@ beforeAll(async () => {
 			"cluster:couchdbErlangCookie": "test-couchdb-erlang-cookie",
 			"cluster:grafanaAdminPassword": "test-grafana-password",
 			"cluster:netbirdHostname": "netbird.example-tailnet.ts.net",
-			"cluster:donetickHostname": "donetick.example-tailnet.ts.net",
 			"cluster:vikunjaHostname": "todo.example-tailnet.ts.net",
 			"cluster:netbirdAuthSecret": "test-netbird-auth-secret",
 			"cluster:netbirdEncryptionKey": Buffer.alloc(32, 1).toString("base64"),
@@ -209,7 +208,7 @@ test("provisions persistent shared PostgreSQL with non-superuser roles and retai
 			instances: 1,
 			enableSuperuserAccess: false,
 			storage: { size: "8Gi", storageClass: "local-path" },
-			roles: ["authentik", "donetick", "netbird", "vikunja"].map((name) => ({
+			roles: ["authentik", "netbird", "vikunja"].map((name) => ({
 				name,
 				login: true,
 				superuser: false,
@@ -218,7 +217,7 @@ test("provisions persistent shared PostgreSQL with non-superuser roles and retai
 				passwordSecret: { name: `postgresql-${name}` },
 			})),
 		},
-		databases: ["authentik", "donetick", "netbird", "vikunja"].map((name) => ({
+		databases: ["authentik", "netbird", "vikunja"].map((name) => ({
 			name,
 			owner: name,
 			databaseReclaimPolicy: "retain",
@@ -253,79 +252,6 @@ test("provisions persistent shared PostgreSQL with non-superuser roles and retai
 	expect(
 		waitForPostgresql({ ...args, type: "kubernetes:core/v1:Secret" }),
 	).toBeUndefined();
-});
-
-test("deploys Donetick with persistent uploads, shared PostgreSQL over TLS and Authentik-only login", async () => {
-	const deployment = registration("donetick", "kubernetes:apps/v1:Deployment");
-	expect(deployment.opts.dependsOn).toContain(apps.postgresql.chart);
-	expect(deployment.props.spec.replicas).toBe(1);
-	expect(deployment.props.spec.strategy).toEqual({ type: "Recreate" });
-	const containers = deployment.props.spec.template.spec.containers;
-	expect(containers[0]).toMatchObject({
-		image: "donetick/donetick:v0.1.86",
-		env: [{ name: "DT_ENV", value: "selfhosted" }],
-		readinessProbe: { httpGet: { path: "/api/v1/health", port: "http" } },
-	});
-	expect(containers[1]).toMatchObject({
-		name: "pgbouncer",
-		image: "edoburu/pgbouncer:v1.26.1-p0",
-		command: ["/usr/bin/pgbouncer"],
-	});
-	const credentials = registration("donetick-config", "kubernetes:core/v1:Secret");
-	const serialized = credentials.props.stringData["selfhosted.yaml"];
-	expect(await isSecret(serialized)).toBe(true);
-	const config = requireRecord(
-		JSON.parse(await resolveOutput<string>(serialized)),
-		"Donetick config must be a mapping.",
-	);
-	expect(config).toMatchObject({
-		database: {
-			type: "postgres",
-			host: "127.0.0.1",
-			name: "donetick",
-			user: "donetick",
-			password: "test-postgresql-donetick-password",
-			migration: true,
-		},
-		disable_password_auth: true,
-		is_user_creation_disabled: false,
-		server: { public_host: "https://donetick.example-tailnet.ts.net" },
-		storage: { base_path: "/donetick-data/uploads" },
-		oauth2: {
-			client_id: "donetick",
-			client_secret: await resolveOutput(apps.donetick.clientSecret),
-			redirect_url: "https://donetick.example-tailnet.ts.net/auth/oauth2",
-			scopes: ["openid", "profile", "email"],
-			auth_url: "https://identity.connorbray.net/application/o/authorize/",
-			token_url: "https://identity.connorbray.net/application/o/token/",
-			user_info_url: "https://identity.connorbray.net/application/o/userinfo/",
-		},
-	});
-	expect(await isSecret(apps.donetick.clientSecret)).toBe(true);
-	const pgbouncer = await resolveOutput(
-		output<string>(credentials.props.stringData["pgbouncer.ini"]),
-	);
-	expect(pgbouncer).toContain("listen_addr = 127.0.0.1");
-	expect(pgbouncer).toContain("server_tls_sslmode = require");
-	expect(pgbouncer).toContain(
-		"donetick = host=postgresql-rw.postgresql.svc.cluster.local. port=5432 dbname=donetick",
-	);
-	const data = await resolveOutput(
-		output<Record<string, string>>(credentials.props.stringData),
-	);
-	const checksum = deployment.props.spec.template.metadata.annotations["checksum/config"];
-	expect(await isSecret(checksum)).toBe(false);
-	expect(await resolveOutput<string>(checksum)).toBe(
-		createHash("sha256").update(JSON.stringify(data)).digest("hex"),
-	);
-	expect(await isSecret(credentials.props.stringData["userlist.txt"])).toBe(true);
-	expect(
-		registration("donetick-data", "kubernetes:core/v1:PersistentVolumeClaim").opts
-			.protect,
-	).toBe(true);
-	const ingress = registration("donetick", "kubernetes:networking.k8s.io/v1:Ingress");
-	expect(ingress.props.spec.tls).toEqual([{ hosts: ["donetick"] }]);
-	expect(apps.apps).toContain("donetick");
 });
 
 test("deploys Vikunja at todo with TLS PostgreSQL, persistent files and Authentik-only login", async () => {

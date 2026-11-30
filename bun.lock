@@ -136,6 +136,7 @@
       },
       "devDependencies": {
         "inf-amazon": "workspace:*",
+        "inf-apps-auth": "workspace:*",
       },
       "peerDependencies": {
         "@pulumi/pulumi": "catalog:",
@@ -208,6 +209,17 @@
         "@pulumi/kubernetes": "catalog:",
         "@pulumi/pulumi": "catalog:",
         "@pulumi/tls": "catalog:",
+      },
+    },
+    "infrastructure/secrets": {
+      "name": "inf-secrets",
+      "dependencies": {
+        "@pulumi/bitwarden": "file:sdks/bitwarden",
+        "@pulumi/pulumi": "catalog:",
+        "@pulumi/random": "catalog:",
+        "@pulumi/tls": "catalog:",
+        "awilix": "catalog:",
+        "inf-shared": "workspace:*",
       },
     },
     "infrastructure/shared": {
@@ -492,6 +504,7 @@
   },
   "trustedDependencies": [
     "@pulumi/netbird",
+    "@pulumi/bitwarden",
     "@pulumi/authentik",
   ],
   "overrides": {
@@ -2456,6 +2469,8 @@
 
     "inf-oracle": ["inf-oracle@workspace:infrastructure/cloud/oracle"],
 
+    "inf-secrets": ["inf-secrets@workspace:infrastructure/secrets"],
+
     "inf-shared": ["inf-shared@workspace:infrastructure/shared"],
 
     "inf-vault": ["inf-vault@workspace:infrastructure/apps/vault"],
@@ -3528,6 +3543,8 @@
 
     "inf-apps-netbird/@pulumi/netbird": ["@pulumi/netbird@file:infrastructure/apps/netbird/sdks/netbird", { "dependencies": { "@pulumi/pulumi": "^3.269.0", "@types/node": "^20", "typescript": "^4.7.0" }, "hasInstallScript": true }],
 
+    "inf-secrets/@pulumi/bitwarden": ["@pulumi/bitwarden@file:infrastructure/secrets/sdks/bitwarden", { "dependencies": { "@pulumi/pulumi": "^3.269.0", "@types/node": "^20", "typescript": "^4.7.0" }, "hasInstallScript": true }],
+
     "jest-circus/pretty-format": ["pretty-format@30.5.1", "", { "dependencies": { "@jest/react-is-18": "npm:react-is@^18.3.1", "@jest/react-is-19": "npm:react-is@^19.2.5", "@jest/schemas": "30.5.0", "ansi-styles": "^5.2.0" } }, "sha512-byhRAPguVKMQIj4kjJwJ5lAskVhfuiSdiYl/aLTWpgkGEmic2jYhJh1yE9ih8Ox44Xg9ccCT11/S6QrzSJuNrg=="],
 
     "jest-config/glob": ["glob@13.0.7", "", { "dependencies": { "minimatch": "^10.2.2", "minipass": "^7.1.3", "path-scurry": "^2.0.2" } }, "sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g=="],
@@ -3740,6 +3757,8 @@
 
     "inf-apps-netbird/@pulumi/netbird/@types/node": ["@types/node@20.19.43", "", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA=="],
 
+    "inf-secrets/@pulumi/bitwarden/@types/node": ["@types/node@20.19.43", "", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA=="],
+
     "jest-circus/pretty-format/ansi-styles": ["ansi-styles@5.2.0", "", {}, "sha512-Cxwpt2SfTzTtXcfOlzGEee8O+c+MmUgGrNiBcXnuWxuFJHe6a5Hz7qwhwe5OgaSYI0IJvkLqWX1ASG+cJOkEiA=="],
 
     "jest-config/glob/minimatch": ["minimatch@10.2.6", "", { "dependencies": { "brace-expansion": "^5.0.8" } }, "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A=="],
@@ -3857,6 +3876,8 @@
     "inf-apps-auth/@pulumi/authentik/@types/node/undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
 
     "inf-apps-netbird/@pulumi/netbird/@types/node/undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
+
+    "inf-secrets/@pulumi/bitwarden/@types/node/undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
 
     "jest-config/glob/minimatch/brace-expansion": ["brace-expansion@5.1.0", "", { "dependencies": { "balanced-match": "^4.0.2" } }, "sha512-aa11Dv491GKnYqxaul3aRJ0szew7yMJMfZPnqD44NjGrZXoj62l41OEDDpdpC4eE2P88vBFfLuSyRhpG91NUvg=="],
 

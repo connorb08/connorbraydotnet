@@ -1,21 +1,26 @@
 import type { ClusterLocalStorage } from "../storage";
 import type { PostgresqlApplicationConfig, PostgresqlConnection } from "./types";
-import type { ComponentResourceOptions } from "@pulumi/pulumi";
+import type { ComponentResourceOptions, Output, Resource } from "@pulumi/pulumi";
+import { PostgresqlBackup, readBackupSettings } from "./backup";
 import { PostgresqlCluster } from "./cluster";
 import { PostgresqlOperator } from "./operator";
 import { createDatabaseCredentials } from "./server";
-import { ComponentResource } from "@pulumi/pulumi";
+import { ComponentResource, Config, log } from "@pulumi/pulumi";
 import { createNamespace } from "inf-shared/utils";
 
 export class PostgresqlDatabase extends ComponentResource {
 	public readonly chart: ReturnType<typeof PostgresqlCluster>;
 	public readonly host = "postgresql-rw.postgresql.svc.cluster.local.";
 	public readonly port = 5432;
+	public readonly backup: PostgresqlBackup | undefined;
+	/** Add this to the rsync.net authorized_keys file. Undefined while backups are unconfigured. */
+	public readonly backupSshPublicKey: Output<string> | undefined;
 	private readonly connections = new Map<string, PostgresqlConnection>();
 
 	constructor(
 		storage: ClusterLocalStorage,
 		applications: Record<string, PostgresqlApplicationConfig>,
+		certManager: Resource,
 		options?: ComponentResourceOptions,
 	) {
 		super(
@@ -44,15 +49,39 @@ export class PostgresqlDatabase extends ComponentResource {
 				childOptions,
 			);
 		});
-		this.chart = PostgresqlCluster(namespace.metadata.name, storage, credentials, {
-			parent: this,
-			dependsOn: [
+		const backupSettings = readBackupSettings(new Config());
+		if (backupSettings === undefined) {
+			void log.warn(
+				"PostgreSQL: backups are disabled. Set cluster:postgresqlBackupHost (see resources/database/BACKUP.md).",
+				this,
+			);
+		} else {
+			this.backup = new PostgresqlBackup(
+				backupSettings,
+				namespace.metadata.name,
 				operator.chart,
-				storage.chart,
-				namespace,
-				...credentials.map((entry) => entry.secret),
-			],
-		});
+				certManager,
+				{ parent: this, dependsOn: [namespace] },
+			);
+			this.backupSshPublicKey = this.backup.sshPublicKey;
+		}
+		this.chart = PostgresqlCluster(
+			namespace.metadata.name,
+			storage,
+			credentials,
+			this.backup,
+			{
+				parent: this,
+				dependsOn: [
+					operator.chart,
+					storage.chart,
+					namespace,
+					...credentials.map((entry) => entry.secret),
+					...(this.backup?.dependencies ?? []),
+				],
+			},
+		);
+		this.backup?.scheduledBackup(namespace.metadata.name, this.chart);
 		for (const { name, password } of credentials) {
 			this.connections.set(name, {
 				host: this.host,
@@ -67,6 +96,7 @@ export class PostgresqlDatabase extends ComponentResource {
 			host: this.host,
 			port: this.port,
 			databases: [...this.connections.keys()],
+			backupServerName: this.backup?.serverName,
 		});
 	}
 

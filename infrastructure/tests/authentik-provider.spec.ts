@@ -15,18 +15,21 @@ beforeAll(async () => {
 				if (args.type === "pulumi:pulumi:StackReference") {
 					state.outputs = {
 						authentikUrl: "https://identity.example.com",
-						donetickUrl: "https://donetick.example-tailnet.ts.net",
-						donetickOidcClientId: "donetick",
-						donetickOidcClientSecret: "test-donetick-secret",
 						netbirdUrl: "https://netbird.example-tailnet.ts.net",
 						vikunjaUrl: "https://todo.example-tailnet.ts.net",
 						vikunjaOidcClientId: "vikunja",
 						vikunjaOidcClientSecret: "test-vikunja-secret",
 					};
-					state.secretOutputNames = [
-						"donetickOidcClientSecret",
-						"vikunjaOidcClientSecret",
-					];
+					state.secretOutputNames = ["vikunjaOidcClientSecret"];
+				}
+				if (args.type === "authentik:index/application:Application") {
+					state.uuid = `${args.name}-uuid`;
+				}
+				if (args.type === "authentik:index/group:Group") {
+					state.groupId = `${args.name}-group`;
+				}
+				if (args.type === "authentik:index/user:User") {
+					state.userId = args.name === "connor.bray" ? "7" : "8";
 				}
 				if (args.type === "random:index/randomBytes:RandomBytes") {
 					state.base64 = "test-netbird-secret";
@@ -62,9 +65,13 @@ beforeAll(async () => {
 		"test",
 		false,
 	);
-	runtime.setAllConfig({ "app:authentikApiKey": "test-api-key" }, [
-		"app:authentikApiKey",
-	]);
+	runtime.setAllConfig(
+		{
+			"app:authentikApiKey": "test-api-key",
+			"app:vaultUrl": "https://vault.example-tailnet.ts.net/",
+		},
+		["app:authentikApiKey"],
+	);
 
 	try {
 		await runtime.runInPulumiStack(async () => {
@@ -74,6 +81,7 @@ beforeAll(async () => {
 			await import("../apps/authentik/index");
 			const { container } = await import("../apps/authentik/src/container");
 			expect(await isSecret(container.cradle.netbird.clientSecret)).toBe(true);
+			expect(await isSecret(container.cradle.vault.clientSecret)).toBe(true);
 			const component = registrations.find(
 				(args) => args.type === "connor-bray:infrastructure:cluster:apps:authentik:Users",
 			);
@@ -109,38 +117,53 @@ test("Authentik users use the explicit provider configured from application secr
 	}
 });
 
-test("Donetick uses a confidential OIDC application with an exact web callback", () => {
+test("Vault uses a confidential OIDC application with UI and CLI callbacks, limited to the Vault Users group", () => {
 	const oauth = resources.find(
 		(resource) =>
 			resource.type === "authentik:index/providerOauth2:ProviderOauth2" &&
-			resource.name === "donetick",
+			resource.name === "vault",
 	);
 	expect(oauth?.provider).toContain("::provider::");
 	expect(oauth?.inputs).toMatchObject({
-		clientId: "donetick",
+		clientId: "vault",
 		clientType: "confidential",
 		grantTypes: ["authorization_code", "refresh_token"],
 		allowedRedirectUris: [
 			{
 				matching_mode: "strict",
 				redirect_uri_type: "authorization",
-				url: "https://donetick.example-tailnet.ts.net/auth/oauth2",
+				url: "https://vault.example-tailnet.ts.net/ui/vault/auth/oidc/oidc/callback",
+			},
+			{
+				matching_mode: "strict",
+				redirect_uri_type: "authorization",
+				url: "http://localhost:8250/oidc/callback",
 			},
 		],
-		propertyMappings: ["openid", "profile", "email"].map(
-			(scope) => `goauthentik.io/providers/oauth2/scope-${scope}`,
-		),
 	});
 	expect(
 		resources.find(
 			(resource) =>
 				resource.type === "authentik:index/application:Application" &&
-				resource.name === "donetick",
+				resource.name === "vault",
 		)?.inputs,
 	).toMatchObject({
-		slug: "donetick",
+		slug: "vault",
+		metaLaunchUrl: "https://vault.example-tailnet.ts.net",
 		protocolProvider: 42,
 	});
+	const groups = resources.filter(
+		(resource) => resource.type === "authentik:index/group:Group",
+	);
+	expect(groups.map((group) => group.inputs)).toEqual([
+		{ name: "Vault Users", users: [7] },
+		{ name: "Vault Admins", users: [7] },
+	]);
+	expect(
+		resources.find(
+			(resource) => resource.type === "authentik:index/policyBinding:PolicyBinding",
+		)?.inputs,
+	).toEqual({ target: "vault-uuid", group: "vault-users-group", order: 0 });
 });
 
 test("NetBird uses signed OIDC claims and only allows callbacks on its configured origin", () => {

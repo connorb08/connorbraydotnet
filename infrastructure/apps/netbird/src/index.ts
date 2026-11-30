@@ -12,8 +12,6 @@
 
 // vikunja
 
-// donetick
-
 import type * as Authentik from "inf-apps-auth";
 import type * as Cluster from "inf-cluster";
 import { IdentityProvider, Provider } from "@pulumi/netbird";

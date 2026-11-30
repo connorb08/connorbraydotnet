@@ -4,7 +4,6 @@ import { PostgresqlDatabase } from "../resources/database/index";
 import { ClusterLocalStorage } from "../resources/storage";
 import { AuthentikApp } from "./authentik";
 import { CouchdbApp } from "./couchdb";
-import { DonetickApp } from "./donetick";
 import { MonitoringApp } from "./monitoring";
 import { NetbirdHost } from "./netbird";
 import { NetbirdIngress } from "./netbird-ingress";
@@ -26,7 +25,6 @@ export class ClusterApps extends ComponentResource {
 	public readonly postgresql: PostgresqlDatabase;
 	public readonly gateway: ClusterGateway;
 	public readonly authentik: AuthentikApp;
-	public readonly donetick: DonetickApp;
 	public readonly vikunja: VikunjaApp;
 	public readonly apps: string[] = [];
 
@@ -36,11 +34,15 @@ export class ClusterApps extends ComponentResource {
 		this.tailscale = new ClusterTailscaleOperator({ parent: this });
 		this.apps.push(this.tailscale.name);
 		this.storage = new ClusterLocalStorage({ parent: this });
+		// Created before PostgreSQL: the barman-cloud backup plugin needs cert-manager.
+		this.monitoring = new MonitoringApp(this.tailscale.chart, this.storage, {
+			parent: this,
+		});
+		this.certificates = this.monitoring.certificates;
 		this.postgresql = new PostgresqlDatabase(
 			this.storage,
 			{
 				authentik: {},
-				donetick: {},
 				netbird: {
 					password: requireCredential(
 						new Config(),
@@ -50,6 +52,7 @@ export class ClusterApps extends ComponentResource {
 				},
 				vikunja: {},
 			},
+			this.certificates.chart,
 			{ parent: this },
 		);
 		this.apps.push("postgresql");
@@ -62,10 +65,6 @@ export class ClusterApps extends ComponentResource {
 		this.apps.push(this.netbird.name);
 		this.vault = new VaultApp(this.tailscale.chart, this.storage, { parent: this });
 		this.apps.push(this.vault.name);
-		this.monitoring = new MonitoringApp(this.tailscale.chart, this.storage, {
-			parent: this,
-		});
-		this.certificates = this.monitoring.certificates;
 		this.gateway = new ClusterGateway(this.certificates, { parent: this });
 		this.authentik = new AuthentikApp(
 			this.postgresql.database("authentik"),
@@ -82,14 +81,6 @@ export class ClusterApps extends ComponentResource {
 			{ parent: this },
 		);
 		this.apps.push(this.couchdb.name);
-		this.donetick = new DonetickApp(
-			this.tailscale.chart,
-			this.storage,
-			this.postgresql.database("donetick"),
-			`https://${this.gateway.hostname}`,
-			{ parent: this },
-		);
-		this.apps.push(this.donetick.name);
 		this.vikunja = new VikunjaApp(
 			this.tailscale.chart,
 			this.storage,

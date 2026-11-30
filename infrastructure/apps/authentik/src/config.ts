@@ -7,10 +7,8 @@ import { StackRef } from "inf-shared/stack-ref";
 export interface StackConfig {
 	apiKey: Input<string>;
 	apiEndpoint: Input<string>;
-	donetickUrl: Output<string>;
-	donetickClientId: Input<string>;
-	donetickClientSecret: Input<string>;
 	netbirdUrl: Output<string>;
+	vaultUrl: string;
 	vikunjaUrl: Output<string>;
 	vikunjaClientId: Input<string>;
 	vikunjaClientSecret: Input<string>;
@@ -25,12 +23,18 @@ export const config = asFunction((): StackConfig => {
 	return {
 		apiKey,
 		apiEndpoint,
-		donetickUrl: cluster.requireOutput("donetickUrl"),
-		donetickClientId: cluster.requireOutput("donetickOidcClientId"),
-		donetickClientSecret: cluster.requireOutput("donetickOidcClientSecret"),
 		netbirdUrl: cluster.requireOutput("netbirdUrl"),
+		vaultUrl: requireVaultUrl(cfg.require("vaultUrl")),
 		vikunjaUrl: cluster.requireOutput("vikunjaUrl"),
 		vikunjaClientId: cluster.requireOutput("vikunjaOidcClientId"),
 		vikunjaClientSecret: cluster.requireOutput("vikunjaOidcClientSecret"),
 	};
 }).singleton();
+
+function requireVaultUrl(value: string): string {
+	const url = value.replace(/\/+$/, "");
+	if (!/^https:\/\/vault\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ts\.net$/.test(url)) {
+		throw new Error("Authentik: app:vaultUrl must be https://vault.<tailnet>.ts.net.");
+	}
+	return url;
+}

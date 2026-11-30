@@ -1,4 +1,5 @@
 import type { ClusterLocalStorage } from "../storage";
+import type { PostgresqlBackup } from "./backup";
 import type { PostgresqlCredentials } from "./server";
 import type {
 	ComponentResourceOptions,
@@ -12,8 +13,10 @@ export function PostgresqlCluster(
 	namespace: Input<string>,
 	storage: ClusterLocalStorage,
 	credentials: PostgresqlCredentials[],
+	backup: PostgresqlBackup | undefined,
 	options: ComponentResourceOptions,
 ): Chart {
+	const backupValues = backup?.chartValues();
 	return new Chart(
 		"postgresql",
 		{
@@ -26,9 +29,16 @@ export function PostgresqlCluster(
 				fullnameOverride: "postgresql",
 				type: "postgresql",
 				version: { postgresql: "18" },
+				// Backups are configured through the barman-cloud plugin (see ./backup.ts);
+				// the chart's own ObjectStore and ScheduledBackup templates stay off.
 				backups: { enabled: false },
+				...(backupValues?.recovery && {
+					mode: "recovery",
+					recovery: backupValues.recovery,
+				}),
 				cluster: {
 					instances: 1,
+					plugins: backupValues?.plugins ?? [],
 					initdb: { encoding: "UTF8" },
 					enableSuperuserAccess: false,
 					storage: { size: "8Gi", storageClass: storage.storageClassName },
