@@ -1,0 +1,64 @@
+/*
+ * Theme + tokens + a light reset. Import once at the app root:
+ *   import "themes/base.css";
+ */
+@import "./fonts.css";
+@import "../theme.css";
+@import "./tokens.css";
+
+@layer reset {
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	body {
+		margin: 0;
+		background: var(--bg-canvas);
+		color: var(--fg-body);
+		font: 15px/1.6 var(--font-ui);
+		-webkit-font-smoothing: antialiased;
+	}
+
+	button,
+	input,
+	select,
+	textarea {
+		font: inherit;
+		color: inherit;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4 {
+		font-family: var(--font-display);
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		text-wrap: balance;
+	}
+
+	code,
+	kbd,
+	pre,
+	samp {
+		font-family: var(--font-mono);
+	}
+
+	mark {
+		background: var(--highlight-strong);
+		color: var(--fg-default);
+		border-radius: 2px;
+		padding: 0 2px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			transition-duration: 0s !important;
+			animation-duration: 0s !important;
+		}
+	}
+}

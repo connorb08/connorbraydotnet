@@ -1,0 +1,140 @@
+.positioner {
+	z-index: var(--z-popup, 50);
+	outline: 0;
+}
+
+.popup {
+	box-sizing: border-box;
+	min-width: max(180px, var(--anchor-width));
+	max-height: var(--available-height);
+	padding: 4px;
+	overflow-y: auto;
+	background: var(--bg-panel);
+	color: var(--fg-body);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-surface, 6px);
+	box-shadow: var(--shadow-popup, 0 8px 24px rgb(0 0 0 / 0.4));
+	font: 13px/1.4 var(--font-ui, system-ui, sans-serif);
+	outline: 0;
+	transform-origin: var(--transform-origin);
+	transition:
+		opacity var(--duration-popup, 150ms),
+		scale var(--duration-popup, 150ms) var(--ease-out, ease-out);
+
+	&[data-starting-style],
+	&[data-ending-style] {
+		opacity: 0;
+		scale: 0.97;
+	}
+
+	&[data-instant] {
+		transition: none;
+	}
+}
+
+.item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	border-radius: var(--radius-part, 3px);
+	color: var(--fg-body);
+	text-decoration: none;
+	outline: 0;
+	cursor: default;
+	user-select: none;
+
+	&[data-highlighted],
+	&[data-popup-open] {
+		background: var(--bg-hover);
+		color: var(--fg-default);
+	}
+
+	&[data-disabled] {
+		color: var(--fg-disabled);
+		background: transparent;
+	}
+
+	& > svg {
+		flex: none;
+		width: 14px;
+		height: 14px;
+		color: var(--fg-muted);
+	}
+}
+
+.danger {
+	color: var(--danger-fg);
+
+	&[data-highlighted] {
+		background: var(--danger-subtle);
+		color: var(--danger-fg);
+	}
+
+	& > svg {
+		color: inherit;
+	}
+}
+
+.label {
+	flex: 1;
+	min-width: 0;
+}
+
+.shortcut {
+	margin-left: auto;
+	padding-left: 16px;
+	font: 11.5px var(--font-mono, ui-monospace, monospace);
+	color: var(--fg-muted);
+}
+
+/* Checkbox / radio items reserve an indicator column. */
+.checkable {
+	padding-left: 6px;
+}
+
+.indicator {
+	display: flex;
+	width: 14px;
+	height: 14px;
+	flex: none;
+	color: var(--accent-fg);
+
+	& svg {
+		width: 14px;
+		height: 14px;
+	}
+}
+
+.indicatorSlot {
+	display: flex;
+	width: 14px;
+	flex: none;
+}
+
+.radioDot {
+	width: 6px;
+	height: 6px;
+	margin: auto;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.submenuIcon {
+	margin-left: auto;
+	color: var(--fg-muted) !important;
+}
+
+.groupLabel {
+	padding: 6px 10px 4px;
+	font: 500 11px/1.2 var(--font-mono, ui-monospace, monospace);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--fg-muted);
+}
+
+.separator {
+	height: 1px;
+	margin: 4px -4px;
+	background: var(--border-subtle);
+}

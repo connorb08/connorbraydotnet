@@ -1,0 +1,84 @@
+.root {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+	font-family: var(--font-ui, system-ui, sans-serif);
+}
+
+.label {
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--fg-secondary);
+
+	&[data-disabled] {
+		color: var(--fg-disabled);
+	}
+}
+
+.description {
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--fg-muted);
+}
+
+.error {
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--danger-fg);
+}
+
+/* Shared by Input, Textarea (and reused by Select / Combobox triggers). */
+.control {
+	width: 100%;
+	margin: 0;
+	padding: 8px 10px;
+	background: var(--bg-inset);
+	color: var(--fg-default);
+	border: 1px solid var(--border-default);
+	border-radius: var(--radius-control, 2px);
+	font: 14px/1.4 var(--font-ui, system-ui, sans-serif);
+	caret-color: var(--caret);
+	transition:
+		border-color var(--duration-fast, 120ms),
+		box-shadow var(--duration-fast, 120ms);
+
+	&::placeholder {
+		color: var(--fg-subtle);
+	}
+
+	&:focus,
+	&:focus-visible {
+		outline: none;
+		border-color: var(--accent);
+		box-shadow: 0 0 0 3px var(--accent-subtle);
+	}
+
+	&[data-invalid] {
+		border-color: var(--danger-border);
+	}
+
+	&[data-invalid]:focus {
+		border-color: var(--danger);
+		box-shadow: 0 0 0 3px var(--danger-subtle);
+	}
+
+	&[data-disabled],
+	&:disabled {
+		color: var(--fg-disabled);
+		background: var(--bg-panel);
+		border-color: var(--border-subtle);
+		cursor: not-allowed;
+	}
+
+	&[readonly] {
+		background: var(--bg-panel);
+	}
+}
+
+.textarea {
+	min-height: 80px;
+	resize: vertical;
+	line-height: 1.5;
+}

@@ -1,0 +1,209 @@
+/*
+ * One Monokai Darker — web color system
+ *
+ * Three layers:
+ *   1. Palette   (--palette-*)  raw colors lifted from the VS Code theme. Don't use directly in UI.
+ *   2. Semantic  (--bg-*, --fg-*, --border-*, --accent-*, status)  what components should use.
+ *   3. Domain    (--syntax-*, --chart-*, --diff-*)  code blocks and data viz.
+ *
+ * Contrast notes (WCAG 2.x, against --bg-canvas #191C22):
+ *   --fg-default 12.2  --fg-body 8.0  --fg-secondary 6.9  --fg-muted 4.6 (AA)
+ *   --fg-subtle 3.4 (placeholders / large text only)  --fg-disabled 2.1 (decorative)
+ *   Every accent hue passes AA as text on canvas and panel.
+ *   Solid accent fills use dark text (--fg-on-accent): white on #528bff is only 3.1:1.
+ */
+
+:root {
+	color-scheme: dark;
+
+	/* ------------------------------------------------------------------ */
+	/* 1. Palette                                                          */
+	/* ------------------------------------------------------------------ */
+
+	/* Neutrals: blue-tinted grays, darkest → lightest */
+	--palette-gray-1000: #0d0f12; /* group borders, empty editor group */
+	--palette-gray-975: #101216; /* inputs, dropdowns */
+	--palette-gray-950: #13161b; /* sidebar, widgets, status bar */
+	--palette-gray-925: #191c22; /* editor background */
+	--palette-gray-900: #1c2028; /* activity bar */
+	--palette-gray-875: #1e222a; /* list hover */
+	--palette-gray-850: #222730; /* list selection */
+	--palette-gray-800: #262c36; /* line highlight, active tab */
+	--palette-gray-750: #2c3340; /* text selection */
+	--palette-gray-700: #3b4048; /* indent guides */
+	--palette-gray-650: #484a50; /* rulers, whitespace */
+	--palette-gray-600: #495162; /* line numbers */
+	--palette-gray-500: #676f7d; /* comments */
+	--palette-gray-450: #7f848e; /* ansi bright black */
+	--palette-gray-400: #9da5b4; /* status bar text */
+	--palette-gray-300: #abb2bf; /* terminal / body text */
+	--palette-gray-200: #d7dae0; /* primary foreground */
+	--palette-gray-50: #f8fafd; /* badge foreground */
+
+	/* Hues */
+	--palette-red: #ff505e; /* keywords, tags, headings */
+	--palette-red-bright: #f44747;
+	--palette-red-deep: #c24038; /* editor errors */
+	--palette-orange: #e49346; /* parameters */
+	--palette-yellow: #f1bd5b; /* strings */
+	--palette-green: #8cc761; /* functions, attributes */
+	--palette-cyan: #32b8c9; /* types, constants */
+	--palette-sky: #4dafff; /* classes, links */
+	--palette-blue: #528bff; /* brand: buttons, badges */
+	--palette-magenta: #da61fe; /* numbers, embedded */
+	--palette-purple-deep: #7e0097;
+	--palette-teal-deep: #00809b; /* diff inserted */
+	--palette-cursor: #f8f8f0;
+
+	/* ------------------------------------------------------------------ */
+	/* 2. Semantic                                                         */
+	/* ------------------------------------------------------------------ */
+
+	/* Backgrounds. Elevation goes *darker* in this theme (popovers sit on #13161B). */
+	--bg-sunken: var(--palette-gray-1000); /* wells, page gutters */
+	--bg-inset: var(--palette-gray-975); /* inputs, selects, code wells */
+	--bg-panel: var(--palette-gray-950); /* sidebars, headers, footers, popovers, menus */
+	--bg-canvas: var(--palette-gray-925); /* page / main content */
+	--bg-raised: var(--palette-gray-900); /* cards on canvas */
+	--bg-hover: var(--palette-gray-875);
+	--bg-selected: var(--palette-gray-850); /* selected list row, active nav item */
+	--bg-active: var(--palette-gray-800); /* pressed, current tab, highlighted row */
+	--bg-selection: var(--palette-gray-750); /* ::selection */
+	--bg-overlay: rgb(13 15 18 / 0.75); /* modal backdrop */
+
+	/* Foregrounds */
+	--fg-bright: var(--palette-gray-50);
+	--fg-default: var(--palette-gray-200); /* headings, primary text */
+	--fg-body: var(--palette-gray-300); /* long-form text */
+	--fg-secondary: var(--palette-gray-400); /* labels, meta */
+	--fg-muted: var(--palette-gray-450); /* captions, help text (AA) */
+	--fg-subtle: var(--palette-gray-500); /* placeholders, large text only */
+	--fg-disabled: var(--palette-gray-600);
+	--fg-on-accent: var(--palette-gray-1000); /* text on any solid hue fill */
+
+	/* Borders */
+	--border-strong: var(
+		--palette-gray-1000
+	); /* panel/tab separators (the theme's border color) */
+	--border-default: var(--palette-gray-700); /* inputs, cards, dividers on canvas */
+	--border-subtle: var(--palette-gray-800); /* hairlines inside panels */
+
+	/* Accent (brand blue) */
+	--accent: var(--palette-blue);
+	--accent-hover: color-mix(in oklab, var(--palette-blue) 85%, white);
+	--accent-active: color-mix(in oklab, var(--palette-blue) 85%, black);
+	--accent-fg: var(--palette-blue); /* accent-colored text on dark bg (5.3:1) */
+	--accent-subtle: color-mix(in oklab, var(--palette-blue) 16%, var(--bg-canvas));
+	--accent-border: color-mix(in oklab, var(--palette-blue) 45%, var(--bg-canvas));
+
+	--link: var(--palette-sky);
+	--link-hover: color-mix(in oklab, var(--palette-sky) 80%, white);
+	--focus-ring: var(--palette-blue);
+	--caret: var(--palette-cursor);
+
+	/* Status. Each: solid fill, text-on-dark, tinted bg, tinted border. */
+	--danger: var(--palette-red);
+	--danger-fg: var(--palette-red);
+	--danger-subtle: color-mix(in oklab, var(--palette-red) 14%, var(--bg-canvas));
+	--danger-border: color-mix(in oklab, var(--palette-red) 45%, var(--bg-canvas));
+	--danger-strong: var(--palette-red-deep); /* takes white text (4.9:1) */
+
+	--warning: var(--palette-yellow);
+	--warning-fg: var(--palette-yellow);
+	--warning-subtle: color-mix(in oklab, var(--palette-yellow) 12%, var(--bg-canvas));
+	--warning-border: color-mix(in oklab, var(--palette-yellow) 40%, var(--bg-canvas));
+
+	--success: var(--palette-green);
+	--success-fg: var(--palette-green);
+	--success-subtle: color-mix(in oklab, var(--palette-green) 12%, var(--bg-canvas));
+	--success-border: color-mix(in oklab, var(--palette-green) 40%, var(--bg-canvas));
+
+	--info: var(--palette-cyan);
+	--info-fg: var(--palette-cyan);
+	--info-subtle: color-mix(in oklab, var(--palette-cyan) 14%, var(--bg-canvas));
+	--info-border: color-mix(in oklab, var(--palette-cyan) 45%, var(--bg-canvas));
+
+	/* Highlights (search hits, marks) */
+	--highlight: #25334f;
+	--highlight-strong: #344566;
+
+	/* Scrollbar */
+	--scrollbar-thumb: rgb(78 86 102 / 0.5);
+	--scrollbar-thumb-hover: rgb(90 99 117 / 0.5);
+	--scrollbar-thumb-active: rgb(116 125 145 / 0.5);
+
+	/* ------------------------------------------------------------------ */
+	/* 3. Domain                                                           */
+	/* ------------------------------------------------------------------ */
+
+	/* Syntax (for code blocks; map Shiki/Prism token classes onto these) */
+	--syntax-fg: var(--palette-gray-300);
+	--syntax-bg: var(--bg-canvas);
+	--syntax-comment: var(--palette-gray-500);
+	--syntax-keyword: var(--palette-red); /* keyword, storage, operator, tag */
+	--syntax-string: var(--palette-yellow);
+	--syntax-number: var(--palette-magenta);
+	--syntax-constant: var(--palette-cyan); /* constant, type, css fn, json key */
+	--syntax-type: var(--palette-cyan);
+	--syntax-class: var(--palette-sky); /* class, module, object, import */
+	--syntax-function: var(--palette-green); /* fn name, attribute, inherited */
+	--syntax-parameter: var(--palette-orange); /* render italic */
+	--syntax-variable: var(--palette-gray-300);
+	--syntax-tag: var(--palette-red);
+	--syntax-attribute: var(--palette-green);
+	--syntax-punctuation: var(--palette-gray-300);
+	--syntax-embedded: var(--palette-magenta); /* ${ } template delimiters */
+	--syntax-link: var(--palette-sky);
+	--syntax-heading: var(--palette-red);
+	--syntax-quote: var(--palette-green);
+	--syntax-line-number: var(--palette-gray-600);
+	--syntax-line-highlight: var(--palette-gray-800);
+	--syntax-invalid-bg: #c678dd;
+
+	/* Diff */
+	--diff-inserted-fg: var(--palette-green);
+	--diff-inserted-bg: rgb(0 128 155 / 0.2);
+	--diff-deleted-fg: var(--palette-red);
+	--diff-deleted-bg: color-mix(in oklab, var(--palette-red) 14%, transparent);
+	--diff-changed-fg: var(--palette-yellow);
+
+	/* Categorical chart series, ordered for adjacent-hue separation */
+	--chart-1: var(--palette-blue);
+	--chart-2: var(--palette-yellow);
+	--chart-3: var(--palette-magenta);
+	--chart-4: var(--palette-green);
+	--chart-5: var(--palette-red);
+	--chart-6: var(--palette-cyan);
+	--chart-7: var(--palette-orange);
+	--chart-8: var(--palette-sky);
+	--chart-grid: var(--palette-gray-800);
+	--chart-axis: var(--palette-gray-450);
+}
+
+/* Sensible defaults; drop this block if you only want tokens. */
+@layer base {
+	html {
+		background: var(--bg-canvas);
+		color: var(--fg-body);
+		caret-color: var(--caret);
+		accent-color: var(--accent);
+		scrollbar-color: var(--scrollbar-thumb) transparent;
+	}
+
+	::selection {
+		background: var(--bg-selection);
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+
+	a {
+		color: var(--link);
+	}
+
+	a:hover {
+		color: var(--link-hover);
+	}
+}

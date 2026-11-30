@@ -1,0 +1,64 @@
+.positioner {
+	z-index: var(--z-popup, 50);
+}
+
+.popup {
+	box-sizing: border-box;
+	max-width: min(320px, var(--available-width));
+	padding: 5px 8px;
+	background: var(--bg-panel);
+	color: var(--fg-default);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-surface, 6px);
+	box-shadow: var(--shadow-popup, 0 8px 24px rgb(0 0 0 / 0.4));
+	font: 12px/1.4 var(--font-ui, system-ui, sans-serif);
+	transform-origin: var(--transform-origin);
+	transition:
+		opacity var(--duration-fast, 120ms),
+		scale var(--duration-fast, 120ms) var(--ease-out, ease-out);
+
+	&[data-starting-style],
+	&[data-ending-style] {
+		opacity: 0;
+		scale: 0.96;
+	}
+
+	&[data-instant] {
+		transition: none;
+	}
+}
+
+/* Arrow: a rotated square sharing the popup's fill and border. */
+.arrow {
+	width: 8px;
+	height: 8px;
+	background: var(--bg-panel);
+	border: 1px solid var(--border-strong);
+	rotate: 45deg;
+
+	&[data-side="top"] {
+		bottom: -5px;
+		border-top: 0;
+		border-left: 0;
+	}
+
+	&[data-side="bottom"] {
+		top: -5px;
+		border-bottom: 0;
+		border-right: 0;
+	}
+
+	&[data-side="left"],
+	&[data-side="inline-start"] {
+		right: -5px;
+		border-bottom: 0;
+		border-left: 0;
+	}
+
+	&[data-side="right"],
+	&[data-side="inline-end"] {
+		left: -5px;
+		border-top: 0;
+		border-right: 0;
+	}
+}

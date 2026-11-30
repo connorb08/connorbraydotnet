@@ -1,0 +1,13 @@
+/*
+ * Self-hosted web fonts (variable, weight axis only). Imported by base.css;
+ * import "themes/fonts.css" on its own if you skip base.css.
+ *
+ *   display  Space Grotesk
+ *   ui/body  Google Sans Flex   (wght only, ~50 KB latin; use
+ *            "@fontsource-variable/google-sans-flex/full.css" for wdth/opsz/GRAD/ROND, ~1.4 MB)
+ *   mono     Cascadia Code      (with its cursive italic)
+ */
+@import "@fontsource-variable/space-grotesk/wght.css";
+@import "@fontsource-variable/google-sans-flex/wght.css";
+@import "@fontsource-variable/cascadia-code/wght.css";
+@import "@fontsource-variable/cascadia-code/wght-italic.css";

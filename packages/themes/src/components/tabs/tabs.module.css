@@ -1,0 +1,85 @@
+.root {
+	display: grid;
+	min-width: 0;
+
+	&[data-orientation="vertical"] {
+		grid-template-columns: auto 1fr;
+	}
+}
+
+.list {
+	display: flex;
+	background: var(--bg-panel);
+	border-bottom: 1px solid var(--border-strong);
+	overflow-x: auto;
+	scrollbar-width: thin;
+
+	&[data-orientation="vertical"] {
+		flex-direction: column;
+		border-bottom: 0;
+		border-right: 1px solid var(--border-strong);
+	}
+}
+
+.tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	padding: 8px 14px;
+	background: transparent;
+	color: var(--fg-muted);
+	border: 0;
+	border-right: 1px solid var(--border-strong);
+	border-radius: 0;
+	font: 12.5px/1.4 var(--font-mono, ui-monospace, monospace);
+	white-space: nowrap;
+	cursor: pointer;
+	user-select: none;
+
+	&:hover {
+		background: var(--bg-hover);
+		color: var(--fg-default);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: -2px;
+	}
+
+	/* Base UI marks the selected tab with data-active (not aria/data-selected). */
+	&[data-active] {
+		background: var(--bg-active);
+		color: var(--fg-default);
+		box-shadow: inset 0 -2px 0 var(--accent);
+	}
+
+	&[data-orientation="vertical"] {
+		border-right: 0;
+		border-bottom: 1px solid var(--border-strong);
+	}
+
+	&[data-orientation="vertical"][data-active] {
+		box-shadow: inset 2px 0 0 var(--accent);
+	}
+
+	&[data-disabled] {
+		color: var(--fg-disabled);
+		background: transparent;
+		cursor: not-allowed;
+	}
+}
+
+.panel {
+	padding: 16px;
+	outline: 0;
+
+	&:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: -2px;
+	}
+
+	&[data-hidden] {
+		display: none;
+	}
+}
