@@ -1,7 +1,7 @@
 {
 	"extends": "<%= tsconfigExtends %>",
 	"compilerOptions": {
-		"rootDir": "src",
+		"rootDir": ".",
 		"outDir": ".tsbuildinfo"
 	},
 	"include": ["src/**/*.ts"]

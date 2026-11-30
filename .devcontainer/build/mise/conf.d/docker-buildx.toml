@@ -1,5 +1,0 @@
-[tools.docker-buildx]
-version = "0.39.1"
-
-[tool_alias]
-docker-buildx = "aqua:docker/buildx"

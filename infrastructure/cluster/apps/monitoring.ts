@@ -10,9 +10,17 @@ import { tailscaleIngress } from "../network/tailscale-ingress";
 import { ClusterCertificateManager } from "./cert-manager";
 import { LoggingApp } from "./logging";
 import { core, helm } from "@pulumi/kubernetes";
-import { ComponentResource, Config, createUrn, secret } from "@pulumi/pulumi";
+import {
+	ComponentResource,
+	Config,
+	createUrn,
+	interpolate,
+	output,
+	secret,
+} from "@pulumi/pulumi";
 import { PrivateKey, SelfSignedCert } from "@pulumi/tls";
-import { requireCredential } from "@root/inf/config";
+import { Provider as GrafanaProvider, oss } from "@pulumiverse/grafana";
+import { requireCredential } from "inf-shared/config";
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 
@@ -42,6 +50,8 @@ export class MonitoringApp extends ComponentResource {
 	public readonly chart: helm.v4.Chart;
 	public readonly logging: LoggingApp;
 	public readonly certificates: ClusterCertificateManager;
+	public readonly grafanaUrl: Output<string>;
+	public readonly grafanaServiceAccountToken: Output<string>;
 	public readonly name: string = appName;
 
 	// oxlint-disable-next-line max-lines-per-function -- Keep the monitoring resources and dependencies together.
@@ -54,13 +64,23 @@ export class MonitoringApp extends ComponentResource {
 
 		const config = new Config();
 		const adminPassword = requireCredential(config, "grafanaAdminPassword", "Monitoring");
+		const grafanaHostname = config.require("grafanaHostname");
+		if (
+			grafanaHostname.length > 253 ||
+			!/^grafana\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ts\.net$/.test(grafanaHostname)
+		) {
+			throw new Error("Monitoring: grafanaHostname must be grafana.<tailnet>.ts.net.");
+		}
+		this.grafanaUrl = output(`https://${grafanaHostname}`);
 		const namespace = new core.v1.Namespace(
 			appName,
 			{
 				metadata: {
 					name: appName,
 					// Node exporter requires host namespaces and read-only host filesystem mounts.
-					labels: { "pod-security.kubernetes.io/enforce": "privileged" },
+					labels: {
+						"pod-security.kubernetes.io/enforce": "privileged",
+					},
 				},
 			},
 			{ parent: this },
@@ -68,13 +88,21 @@ export class MonitoringApp extends ComponentResource {
 		const adminSecret = new core.v1.Secret(
 			"grafana-admin",
 			{
-				metadata: { name: "grafana-admin", namespace: namespace.metadata.name },
+				metadata: {
+					name: "grafana-admin",
+					namespace: namespace.metadata.name,
+				},
 				type: "Opaque",
-				stringData: { "admin-user": "admin", "admin-password": adminPassword },
+				stringData: {
+					"admin-user": "admin",
+					"admin-password": adminPassword,
+				},
 			},
 			{ additionalSecretOutputs: ["data", "stringData"], parent: this },
 		);
-		this.certificates = new ClusterCertificateManager(namespace, { parent: this });
+		this.certificates = new ClusterCertificateManager(namespace, {
+			parent: this,
+		});
 		this.logging = new LoggingApp(namespace, storage, this.certificates, {
 			parent: this,
 		});
@@ -94,7 +122,9 @@ export class MonitoringApp extends ComponentResource {
 				chart: chartName,
 				version: "93.3.0",
 				namespace: namespace.metadata.name,
-				repositoryOpts: { repo: "https://prometheus-community.github.io/helm-charts" },
+				repositoryOpts: {
+					repo: "https://prometheus-community.github.io/helm-charts",
+				},
 				values: {
 					fullnameOverride: chartName,
 					defaultRules: {
@@ -115,7 +145,10 @@ export class MonitoringApp extends ComponentResource {
 					nodeExporter: { enabled: true },
 					kubeStateMetrics: { enabled: true },
 					"prometheus-node-exporter": {
-						hostRootFsMount: { enabled: true, mountPropagation: "None" },
+						hostRootFsMount: {
+							enabled: true,
+							mountPropagation: "None",
+						},
 						resources: {
 							requests: { cpu: "10m", memory: "32Mi" },
 							limits: { cpu: "100m", memory: "128Mi" },
@@ -143,8 +176,12 @@ export class MonitoringApp extends ComponentResource {
 							caBundle: certificate.certPem.apply((pem) =>
 								Buffer.from(pem, "utf8").toString("base64"),
 							),
-							mutatingWebhookConfiguration: { annotations: webhookAnnotations },
-							validatingWebhookConfiguration: { annotations: webhookAnnotations },
+							mutatingWebhookConfiguration: {
+								annotations: webhookAnnotations,
+							},
+							validatingWebhookConfiguration: {
+								annotations: webhookAnnotations,
+							},
 						},
 						podAnnotations: {
 							"checksum/admission-tls": certificate.certPem.apply((pem) =>
@@ -176,7 +213,9 @@ export class MonitoringApp extends ComponentResource {
 								volumeClaimTemplate: {
 									spec: {
 										accessModes: ["ReadWriteOnce"],
-										resources: { requests: { storage: "5Gi" } },
+										resources: {
+											requests: { storage: "5Gi" },
+										},
 									},
 								},
 							},
@@ -193,7 +232,9 @@ export class MonitoringApp extends ComponentResource {
 								volumeClaimTemplate: {
 									spec: {
 										accessModes: ["ReadWriteOnce"],
-										resources: { requests: { storage: "1Gi" } },
+										resources: {
+											requests: { storage: "1Gi" },
+										},
 									},
 								},
 							},
@@ -241,14 +282,20 @@ export class MonitoringApp extends ComponentResource {
 						},
 						sidecar: {
 							dashboards: { enabled: true },
-							datasources: { enabled: true, defaultDatasourceEnabled: true },
+							datasources: {
+								enabled: true,
+								defaultDatasourceEnabled: true,
+							},
 							resources: {
 								requests: { cpu: "10m", memory: "32Mi" },
 								limits: { cpu: "100m", memory: "128Mi" },
 							},
 						},
 						"grafana.ini": {
-							analytics: { reporting_enabled: false, check_for_updates: false },
+							analytics: {
+								reporting_enabled: false,
+								check_for_updates: false,
+							},
 						},
 					},
 				},
@@ -271,8 +318,42 @@ export class MonitoringApp extends ComponentResource {
 			},
 		);
 		this.namespaceName = namespace.metadata.name;
-		this.registerOutputs({ namespaceName: this.namespaceName });
+		this.grafanaServiceAccountToken = createGrafanaServiceAccountToken(
+			this.grafanaUrl,
+			adminPassword,
+			this.chart,
+			this,
+		);
+		this.registerOutputs({
+			namespaceName: this.namespaceName,
+			grafanaUrl: this.grafanaUrl,
+			grafanaServiceAccountToken: this.grafanaServiceAccountToken,
+		});
 	}
+}
+
+function createGrafanaServiceAccountToken(
+	url: Output<string>,
+	adminPassword: Output<string>,
+	chart: helm.v4.Chart,
+	parent: Resource,
+): Output<string> {
+	const provider = new GrafanaProvider(
+		"grafana-admin",
+		{ url, auth: secret(interpolate`admin:${adminPassword}`) },
+		{ parent },
+	);
+	const serviceAccount = new oss.ServiceAccount(
+		"grafana-pulumi",
+		{ name: "pulumi", role: "Admin", isDisabled: false },
+		{ parent, provider, dependsOn: [chart] },
+	);
+	const token = new oss.ServiceAccountToken(
+		"grafana-pulumi",
+		{ name: "pulumi", serviceAccountId: serviceAccount.id },
+		{ parent, provider },
+	);
+	return secret(token.key);
 }
 
 function migrateGrafanaResources(

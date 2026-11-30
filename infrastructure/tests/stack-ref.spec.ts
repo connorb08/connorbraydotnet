@@ -1,6 +1,6 @@
 import type { Output } from "@pulumi/pulumi";
-import { TypedStackReference } from "../shared/stack-ref";
-import { requireRecord } from "../shared/transforms";
+import { TypedStackReference } from "../shared/src/stack-ref";
+import { requireRecord } from "../shared/src/transforms";
 import { resolveOutput } from "./mock-runtime";
 import { isSecret, output, runtime } from "@pulumi/pulumi";
 import { expect, expectTypeOf, test } from "bun:test";
@@ -15,8 +15,11 @@ test("reads typed cross-project outputs while preserving secrets and optional ou
 						id: args.name,
 						state: {
 							...inputs,
-							outputs: { vpsIp: "203.0.113.42", vpsPrivateKey: "test-key" },
-							secretOutputNames: ["vpsPrivateKey"],
+							outputs: {
+								awsRegion: "us-east-2",
+								vaultAwsSecretAccessKey: "test-key",
+							},
+							secretOutputNames: ["vaultAwsSecretAccessKey"],
 						},
 					};
 				}
@@ -31,19 +34,22 @@ test("reads typed cross-project outputs while preserving secrets and optional ou
 
 	try {
 		await runtime.runInPulumiStack(async () => {
-			const amazon = new TypedStackReference<"aws">("amazon", {
-				name: "organization/Infrastructure/dev",
-			});
-			const address = amazon.requireOutput(output("vpsIp"));
+			const amazon = new TypedStackReference<typeof import("../cloud/amazon/src/index")>(
+				"amazon",
+				{
+					name: "organization/Infrastructure/dev",
+				},
+			);
+			const address = amazon.requireOutput(output("awsRegion"));
 			expectTypeOf(address).toEqualTypeOf<Output<string>>();
-			expectTypeOf(amazon.getOutput("vpsSshPort")).toEqualTypeOf<
-				Output<number | undefined>
+			expectTypeOf(amazon.getOutput("ecrReadRoleArn")).toEqualTypeOf<
+				Output<string | undefined>
 			>();
 			expect(await resolveOutput(amazon.name)).toBe("organization/Infrastructure/dev");
-			expect(await resolveOutput(address)).toBe("203.0.113.42");
+			expect(await resolveOutput(address)).toBe("us-east-2");
 			expect(await isSecret(address)).toBe(false);
-			expect(await isSecret(amazon.requireOutput("vpsPrivateKey"))).toBe(true);
-			expect(await resolveOutput(amazon.getOutput("vpsSshPort"))).toBeUndefined();
+			expect(await isSecret(amazon.requireOutput("vaultAwsSecretAccessKey"))).toBe(true);
+			expect(await resolveOutput(amazon.getOutput("ecrReadRoleArn"))).toBeUndefined();
 			return {};
 		});
 	} finally {

@@ -31,7 +31,7 @@ export function useRollbackButton() {
 	const message = pending ? "" : (fetcher.data?.message ?? "");
 
 	const handleClick = useCallback(() => {
-		fetcher.submit(null, { method: "post", action: "/db/rollback" });
+		void fetcher.submit(null, { method: "post", action: "/db/rollback" });
 	}, [fetcher]);
 
 	return {

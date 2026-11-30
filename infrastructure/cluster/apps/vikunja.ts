@@ -5,7 +5,7 @@ import type { ComponentResourceOptions, Output, Resource } from "@pulumi/pulumi"
 import { createTailscaleIngress } from "../network/tailscale-ingress";
 import { apps, core } from "@pulumi/kubernetes";
 import { all, ComponentResource, Config, output, unsecret } from "@pulumi/pulumi";
-import { createNamespace, generateSecret } from "@root/inf/utils";
+import { createNamespace, generateSecret } from "inf-shared/utils";
 import { createHash } from "node:crypto";
 
 export class VikunjaApp extends ComponentResource {

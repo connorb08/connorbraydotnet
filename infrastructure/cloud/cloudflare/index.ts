@@ -1,3 +1,4 @@
+import type * as Oracle from "inf-oracle";
 import {
 	AccountToken,
 	DnsRecord,
@@ -5,11 +6,11 @@ import {
 	getZone,
 } from "@pulumi/cloudflare";
 import { Config, secret } from "@pulumi/pulumi";
-import { TypedStackReference } from "@root/inf/stack-ref";
+import { TypedStackReference } from "inf-shared/stack-ref";
 import { isIPv4 } from "node:net";
 
 const config = new Config();
-const oracle = new TypedStackReference<"oracle">("oracle", {
+const oracle = new TypedStackReference<typeof Oracle>("oracle", {
 	name: config.require("oracleStack"),
 });
 const originIpv4 = oracle.requireOutput("publicIp").apply((value: unknown) => {

@@ -1,2 +1,2 @@
 #!/bin/sh
-exec mise x -- docker-cli-plugin-docker-buildx "$@"
+exec env MISE_EXEC_AUTO_INSTALL=false mise x -- docker-cli-plugin-docker-buildx "$@"

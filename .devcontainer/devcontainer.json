@@ -11,8 +11,8 @@
 		"--hostname=devenv",
 		"--name=devenv",
 		"--add-host=devenv:127.0.0.1",
-		"--network=host"
-		// "--group-add=0"
+		"--network=host",
+		"--env-file=.devcontainer/container.env"
 	],
 	"mounts": [
 		// mise build cache
@@ -23,6 +23,7 @@
 		"type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock",
 		"type=volume,source=devenv-cache,target=/cache",
 		"type=volume,source=devenv-config,target=/config",
+		"type=volume,source=devenv-dotnet,target=/share/dotnet-root",
 		"type=bind,source=${localEnv:HOME}${localEnv:USERPROFILE}/.kube,target=/config/kube,readonly",
 		"type=volume,source=${devcontainerId}-bash-history,target=/commandhistory"
 		// "type=bind,source=${localEnv:HOME}${localEnv:USERPROFILE}/.gnupg/pubring.kbx,target=/home/vscode/.gnupg/pubring.kbx,readonly",
@@ -61,7 +62,9 @@
 				"oxc.oxc-vscode",
 				"VoidZero.vite-plus-extension-pack",
 				"tamasfe.even-better-toml",
-				"karunamurti.tera"
+				"karunamurti.tera",
+				"TheNuProjectContributors.vscode-nushell-lang",
+				"hashicorp.terraform"
 			],
 			"settings": {
 				"remote.portsAttributes": {

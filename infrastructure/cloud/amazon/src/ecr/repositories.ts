@@ -1,8 +1,8 @@
 //#region Imports
 
 import type { Cradle } from "../container";
-import type { RepositoryArgs } from "@pulumi/aws/ecr";
-import type { ComponentResource } from "@pulumi/pulumi";
+import type { LifecyclePolicyDocument, RepositoryArgs } from "@pulumi/aws/ecr";
+import type { ComponentResource, Unwrap } from "@pulumi/pulumi";
 import { ecr } from "@pulumi/aws";
 import { asFunction } from "awilix";
 
@@ -17,6 +17,8 @@ export interface Repositories {
 	root: ComponentResource;
 	/** Repositories keyed by name, so declaration order never affects consumers. */
 	repositories: Record<string, ecr.Repository>;
+	policies: Record<string, ecr.RepositoryPolicy>;
+	lifecyclePolicies: Record<string, ecr.LifecyclePolicy>;
 }
 
 //#endregion Types
@@ -29,28 +31,50 @@ export interface Repositories {
 export const defineRepositories = asFunction(
 	({ ecrRoot: root, iamResources: { repoPolicyJson } }: Cradle): Repositories => {
 		const createdRepos: Record<string, ecr.Repository> = {};
+		const createdPolicies: Record<string, ecr.RepositoryPolicy> = {};
+		const createdLifecyclePolicies: Record<string, ecr.LifecyclePolicy> = {};
 
 		// Create each repository with the shared defaults and attach its policy.
 		for (const repo of repos) {
+			const name = typeof repo === "string" ? repo : repo.name;
+			const repoArgs = typeof repo === "string" ? { name } : { ...repo, name };
+			let _;
+
 			const repository = new ecr.Repository(
-				repo.name,
-				{ ...defaults, ...repo },
+				name,
+				{ ...defaults, ...repoArgs },
 				{ parent: root },
 			);
 
-			createdRepos[repo.name] = repository;
+			const lifecyclePolicy = new ecr.LifecyclePolicy(
+				`${name}-lifecycle-policy`,
+				{
+					repository: repository.name,
+					policy: lifecyclePolicyDocument,
+				},
+				{ parent: repository },
+			);
 
-			const _ = new ecr.RepositoryPolicy(
-				`${repo.name}-policy`,
+			const policy = new ecr.RepositoryPolicy(
+				`${name}-policy`,
 				{
 					repository: repository.name,
 					policy: repoPolicyJson.json,
 				},
 				{ parent: repository },
 			);
+
+			createdRepos[name] = repository;
+			createdLifecyclePolicies[name] = lifecyclePolicy;
+			createdPolicies[name] = policy;
 		}
 
-		return { root, repositories: createdRepos };
+		return {
+			root,
+			repositories: createdRepos,
+			policies: createdPolicies,
+			lifecyclePolicies: createdLifecyclePolicies,
+		};
 	},
 ).singleton();
 
@@ -72,13 +96,25 @@ const defaults: RepositoryArgs = {
 	],
 };
 
-const repos: (RepositoryArgs & { name: string })[] = [
-	{
-		name: "devenv-tools",
-	},
-	{
-		name: "devenv",
-	},
-];
+const lifecyclePolicyDocument: LifecyclePolicyDocument = {
+	rules: [
+		{
+			rulePriority: 1,
+			description: "Expire untagged images",
+			selection: {
+				tagStatus: "untagged",
+				countType: "imageCountMoreThan",
+				countNumber: 1,
+			},
+			action: {
+				type: "expire",
+			},
+		},
+	],
+};
+
+type RepositoryDefinition = string | (Unwrap<RepositoryArgs> & { name: string });
+
+const repos: RepositoryDefinition[] = ["devenv", "devenv-base", "devenv-tools"];
 
 //#endregion Repository configuration

@@ -11,8 +11,12 @@
 		"deploy": "bun run sdk:build && pulumi up"
 	},
 	"dependencies": {
-		"@root/inf": "workspace:*",
-		"@pulumi/netbird": "file:sdks/netbird"
+		"@pulumi/netbird": "file:sdks/netbird",
+		"inf-shared": "workspace:*"
+	},
+	"devDependencies": {
+		"inf-cluster": "workspace:*",
+		"inf-apps-auth": "workspace:*"
 	},
 	"peerDependencies": {
 		"@pulumi/pulumi": "catalog:"

@@ -2,11 +2,16 @@
 experimental = true
 registry_floating = true
 install_layout = "identity"
+# .NET SDKs share one root so the dotnet host can pick the SDK a project's
+# global.json asks for. Pinned explicitly so a stale DOTNET_ROOT is ignored.
+# Not baked into the image: `mise oci push` flattens the shared-root symlink.
+dotnet.dotnet_root = "/share/dotnet-root"  # devenv-dotnet volume
+idiomatic_version_file_enable_tools = ["dotnet"]
 system_installs_dir = "/usr/local/share/mise/installs"
 shims_dir = "/usr/local/share/mise/shims"
 system_shims_dir = "/usr/local/share/mise/shims"
 
 [settings.write_targets]
-tools = "/etc/mise/conf.d/globals/tools.toml"
-packages = "/etc/mise/conf.d/globals/packages.toml"
-dotfiles = "/etc/mise/conf.d/globals/dotfiles.toml"
+tools = "/config/mise/conf.d/tools.toml"
+packages = "/config/mise/conf.d/packages.toml"
+dotfiles = "/config/mise/conf.d/dotfiles.toml"

@@ -1,5 +1,8 @@
 # syntax=docker/dockerfile:1
 
+# Installs the mise tools on the build host image; builder.Dockerfile packages
+# them into OCI layers.
+
 FROM ghcr.io/jdx/mise:debian AS tools
 
 ARG ARCH
@@ -11,9 +14,7 @@ SHELL ["/bin/bash", "-e", "-u", "-o", "pipefail", "-c"]
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
-    <<EOF
-
-    set -euo pipefail
+    <<EOS
     rm -f /etc/apt/apt.conf.d/docker-clean
     apt-get update
     apt-get install --yes --no-install-recommends \
@@ -29,15 +30,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         python3-venv python3-pip tzdata \
         ca-certificates curl git gnupg \
         openssh-client jq file procps rsync
-
-EOF
+EOS
 
 WORKDIR /install
 ENV MISE_TRUSTED_CONFIG_PATHS=/install
 
 COPY mise.toml ./
 COPY mise/ mise/
-# COPY .mise/locks/ .mise/locks/
 COPY ./files ./files
 RUN --mount=type=cache,id=mise-cache-${ARCH},target=/var/cache/mise,sharing=locked \
     mise install --locked

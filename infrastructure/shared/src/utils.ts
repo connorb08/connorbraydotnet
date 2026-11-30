@@ -2,7 +2,12 @@ import type { NamespaceArgs } from "@pulumi/kubernetes/core/v1/namespace";
 import type { CustomResourceOptions, Output, ResourceOptions } from "@pulumi/pulumi";
 import type { RandomBytesArgs } from "@pulumi/random";
 import { core } from "@pulumi/kubernetes";
-import { secret, type ComponentResourceOptions, type Resource } from "@pulumi/pulumi";
+import {
+	output,
+	secret,
+	type ComponentResourceOptions,
+	type Resource,
+} from "@pulumi/pulumi";
 import { RandomBytes, RandomPassword } from "@pulumi/random";
 
 export const createNamespace = (
@@ -14,7 +19,7 @@ export const createNamespace = (
 		name,
 		{
 			...args,
-			metadata: { ...args.metadata, name },
+			metadata: output(args.metadata ?? {}).apply((metadata) => ({ ...metadata, name })),
 		},
 		{ ...options },
 	);
@@ -25,7 +30,7 @@ export const generatePassword = (
 	name: string,
 	parent: Resource,
 	length?: number,
-	options?: ComponentResourceOptions | undefined,
+	options?: ComponentResourceOptions,
 ) => {
 	const password = new RandomPassword(
 		name,
@@ -41,7 +46,7 @@ export const generateSecret = (
 	name: string,
 	parent: Resource,
 	args?: Partial<RandomBytesArgs>,
-	options?: ResourceOptions | undefined,
+	options?: ResourceOptions,
 ): readonly [
 	secretResource: RandomBytes,
 	secretValue: Output<string>,

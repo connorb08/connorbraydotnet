@@ -4,7 +4,10 @@
 	"type": "module",
 	"main": "src/index.ts",
 	"dependencies": {
-		"@root/inf": "workspace:*"
+		"inf-shared": "workspace:*"
+	},
+	"devDependencies": {
+		"inf-amazon": "workspace:*"
 	},
 	"scripts": {
 		"build": "tsc -p tsconfig.json",

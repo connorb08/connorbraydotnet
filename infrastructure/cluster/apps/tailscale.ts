@@ -1,7 +1,7 @@
 import type { Output } from "@pulumi/pulumi";
 import { core, helm } from "@pulumi/kubernetes";
 import { ComponentResource, Config, type ComponentResourceOptions } from "@pulumi/pulumi";
-import { normalizeDownwardApi } from "@root/inf/transforms";
+import { normalizeDownwardApi } from "inf-shared/transforms";
 
 const appName = "tailscale-operator";
 

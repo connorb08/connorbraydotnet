@@ -1,7 +1,7 @@
 name: grafana
 description: grafana dashboard
 runtime:
-  name: nodejs
+  name: bun
   options:
     packagemanager: bun
     typescript: false

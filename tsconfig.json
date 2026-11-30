@@ -76,6 +76,21 @@
 		},
 		{
 			"path": "./infrastructure/apps/authentik"
+		},
+		{
+			"path": "./infrastructure/apps/grafana"
+		},
+		{
+			"path": "./infrastructure/apps/vault"
+		},
+		{
+			"path": "./infrastructure/shared"
+		},
+		{
+			"path": "./packages/tsc-shim"
+		},
+		{
+			"path": "./infrastructure"
 		}
 	],
 	"compilerOptions": {

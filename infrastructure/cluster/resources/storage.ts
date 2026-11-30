@@ -5,7 +5,7 @@ import type {
 } from "@pulumi/pulumi";
 import { core, helm } from "@pulumi/kubernetes";
 import { ComponentResource } from "@pulumi/pulumi";
-import { requireRecord } from "@root/inf/transforms";
+import { requireRecord } from "inf-shared/transforms";
 
 const storagePath = "/var/mnt/cluster-storage";
 

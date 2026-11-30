@@ -4,7 +4,11 @@
 	"type": "module",
 	"main": "index.ts",
 	"dependencies": {
-		"@root/inf": "workspace:*"
+		"inf-shared": "workspace:*"
+	},
+	"devDependencies": {
+		"inf-cloudflare": "workspace:*",
+		"inf-oracle": "workspace:*"
 	},
 	"scripts": {
 		"build": "tsc -p tsconfig.json",
@@ -18,7 +22,8 @@
 		"@pulumi/tls": "catalog:",
 		"@pulumi/vault": "catalog:",
 		"@pulumi/random": "catalog:",
-		"@pulumi/postgresql": "catalog:"
+		"@pulumi/postgresql": "catalog:",
+		"@pulumiverse/grafana": "catalog:"
 	},
 	"imports": {
 		"#storage": "./resources/storage.ts"

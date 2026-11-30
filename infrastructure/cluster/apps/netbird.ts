@@ -9,7 +9,7 @@ import type {
 } from "@pulumi/pulumi";
 import { core, helm } from "@pulumi/kubernetes";
 import { ComponentResource, Config } from "@pulumi/pulumi";
-import { requireCredential } from "@root/inf/config";
+import { requireCredential } from "inf-shared/config";
 import { Buffer } from "node:buffer";
 
 const appName = "netbird";

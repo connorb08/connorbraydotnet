@@ -1,7 +1,7 @@
 // import { requireCredential } from "../../../shared/config.js";
 // import { core, helm } from "@pulumi/kubernetes";
 // import { Config } from "@pulumi/pulumi";
-// import { normalizeDownwardApi } from "@root/inf/transforms";
+// import { normalizeDownwardApi } from "inf-shared/transforms";
 
 // export function createTailscale(): helm.v4.Chart {
 // 	const config = new Config();

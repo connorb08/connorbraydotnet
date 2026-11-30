@@ -20,6 +20,9 @@
 	],
 	"preview_urls": false,
 	"workers_dev": false,
+	"secrets": {
+		"required": ["COOKIE_SECRET"]
+	},
 	"services": [
 		{
 			"binding": "CONTENT_MANAGER",
@@ -62,6 +65,9 @@
 					"remote": true
 				}
 			],
+			"secrets": {
+				"required": ["COOKIE_SECRET"]
+			},
 			"preview_urls": false
 		}
 	}

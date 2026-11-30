@@ -1,10 +1,11 @@
 import type { ComponentResourceOptions } from "@pulumi/pulumi";
+import type * as Amazon from "inf-amazon";
 import { ComponentResource, interpolate, jsonStringify, secret } from "@pulumi/pulumi";
 import { aws, generic, Mount } from "@pulumi/vault";
-import { StackRef } from "@root/inf/stack-ref";
+import { StackRef } from "inf-shared/stack-ref";
 
 export const awsEngine = (options?: ComponentResourceOptions) => {
-	const awsStack = StackRef("aws");
+	const awsStack = StackRef<typeof Amazon>("aws");
 	const root = new ComponentResource(
 		"connor-bray:infrastructure/vault/secret-engines:Aws",
 		"aws-engine",

@@ -1,8 +1,16 @@
 {
 	"extends": "../../../tsconfig.base.json",
 	"compilerOptions": {
-		"rootDir": "src",
+		"rootDir": ".",
 		"outDir": ".tsbuildinfo"
 	},
-	"include": ["src/**/*.ts"]
+	"include": ["src/**/*.ts"],
+	"references": [
+		{
+			"path": "../../shared"
+		},
+		{
+			"path": "../../cluster"
+		}
+	]
 }

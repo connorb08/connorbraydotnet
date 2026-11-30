@@ -14,21 +14,5 @@
 		"@pulumi/pulumi": "catalog:",
 		"@pulumi/tls": "catalog:",
 		"awilix": "catalog:"
-	},
-	"engines": {
-		"node": ">=22.18.0"
-	},
-	"nx": {
-		"targets": {
-			"lint": {},
-			"format:check": {},
-			"format:write": {},
-			"deploy:preview": {
-				"cache": false
-			},
-			"deploy": {
-				"cache": false
-			}
-		}
 	}
 }

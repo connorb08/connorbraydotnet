@@ -24,10 +24,14 @@ export const meta: Route.MetaFunction = () => {
 
 export async function action({ request }: Route.ActionArgs) {
 	const formData = await request.formData();
-	const name = formData.get("name") as string;
-	const email = formData.get("email") as string;
-	const subject = formData.get("subject") as string;
-	const message = formData.get("message") as string;
+	const field = (key: string) => {
+		const value = formData.get(key);
+		return typeof value === "string" ? value : "";
+	};
+	const name = field("name");
+	const email = field("email");
+	const subject = field("subject");
+	const message = field("message");
 
 	// Validate required fields
 	const errors: Record<string, string> = {};
@@ -71,7 +75,7 @@ export default function Contact({ actionData }: Route.ComponentProps) {
 	const submit = useSubmit();
 	const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		submit(e.currentTarget);
+		void submit(e.currentTarget);
 		formRef.current?.reset();
 	};
 

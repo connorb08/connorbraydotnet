@@ -50,8 +50,14 @@ export async function GetCurrentQueens(db: Kysely<Database>): Promise<RPCResult<
 			.executeTakeFirstOrThrow();
 		return RPCOk({
 			date,
+			// D1 returns JSON columns as raw text.
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 			definition: JSON.parse(definition as unknown as string),
+			// D1 returns JSON columns as raw text.
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 			solution: JSON.parse(solution as unknown as string),
+			// D1 returns JSON columns as raw text.
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 			steps: JSON.parse(steps as unknown as string),
 		});
 	} catch (error) {

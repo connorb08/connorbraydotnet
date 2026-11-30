@@ -1,6 +1,5 @@
-import type { Size } from "./img/utils";
 import { getFromCache, putInCache } from "./img/cache";
-import { getWidth, sizes } from "./img/utils";
+import { getWidth, isSize } from "./img/utils";
 import { Hono } from "hono";
 
 const app = new Hono<{ Bindings: CloudflareBindings }>();
@@ -11,7 +10,7 @@ app.get("/:key", async (ctx) => {
 	const { key } = ctx.req.param();
 	const size = ctx.req.query("size") || "default";
 
-	if (!sizes.includes(size as Size)) {
+	if (!isSize(size)) {
 		return ctx.json({ error: "Invalid parameters" }, 400);
 	}
 
@@ -42,7 +41,7 @@ app.get("/:key", async (ctx) => {
 
 	const out = await CF_IMG.input(img.body)
 		.transform({
-			width: getWidth(size as Size),
+			width: getWidth(size),
 			fit: "scale-down",
 			sharpen: 0.5,
 		})

@@ -4,29 +4,14 @@
 	"type": "module",
 	"main": "src/index.ts",
 	"scripts": {
-		"build": "tsc -p tsconfig.json",
-		"typecheck": "tsc -p tsconfig.json --noEmit",
-		"deploy:preview": "pulumi preview",
+		"preview": "pulumi preview",
 		"deploy": "pulumi up"
 	},
-	"peerDependencies": {
+	"dependencies": {
 		"@pulumi/pulumi": "catalog:",
-		"@pulumiverse/grafana": "catalog:"
-	},
-	"engines": {
-		"node": ">=22.18.0"
-	},
-	"nx": {
-		"targets": {
-			"lint": {},
-			"format:check": {},
-			"format:write": {},
-			"deploy:preview": {
-				"cache": false
-			},
-			"deploy": {
-				"cache": false
-			}
-		}
+		"@pulumiverse/grafana": "catalog:",
+		"awilix": "catalog:",
+		"inf-shared": "workspace:*",
+		"inf-cluster": "workspace:*"
 	}
 }

@@ -15,7 +15,7 @@
 		"@pulumi/tls": "catalog:"
 	},
 	"dependencies": {
-		"@root/inf": "workspace:*"
+		"inf-shared": "workspace:*"
 	},
 	"engines": {
 		"node": ">=22.18.0"

@@ -40,7 +40,7 @@ function runTerminalCommand(rawInput: string, runtime: TerminalRuntime) {
 
 			clearTerminal();
 			const path = args.join(" ").replace(/~/g, "");
-			nav(path, { viewTransition: true });
+			void nav(path, { viewTransition: true });
 			break;
 		}
 		case "pwd":
@@ -90,7 +90,8 @@ export function useTerminalController({ nav, pathname }: TerminalControllerArgs)
 		event.preventDefault();
 
 		const formData = new FormData(event.currentTarget);
-		const input = `${formData.get("terminal-command") ?? ""}`.trim();
+		const command = formData.get("terminal-command");
+		const input = typeof command === "string" ? command.trim() : "";
 		if (input === "") {
 			return;
 		}

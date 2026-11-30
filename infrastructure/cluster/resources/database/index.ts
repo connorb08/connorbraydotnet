@@ -5,7 +5,7 @@ import { PostgresqlCluster } from "./cluster";
 import { PostgresqlOperator } from "./operator";
 import { createDatabaseCredentials } from "./server";
 import { ComponentResource } from "@pulumi/pulumi";
-import { createNamespace } from "@root/inf/utils";
+import { createNamespace } from "inf-shared/utils";
 
 export class PostgresqlDatabase extends ComponentResource {
 	public readonly chart: ReturnType<typeof PostgresqlCluster>;

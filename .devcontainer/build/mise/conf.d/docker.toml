@@ -1,0 +1,9 @@
+[tools]
+docker-cli = "29.9.3"
+docker-buildx = "0.39.1"
+docker-compose = "5.7.0"
+
+[tool_alias]
+docker-buildx = "aqua:docker/buildx"
+docker-cli = "aqua:docker/cli"
+docker-compose = "aqua:docker/compose"

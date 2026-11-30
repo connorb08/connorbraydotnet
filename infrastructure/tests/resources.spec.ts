@@ -1,10 +1,8 @@
 import type { ResourceTransformArgs } from "@pulumi/pulumi";
-import { parseSshPort } from "../cloud/amazon/src/vps/server";
-import { normalizeDownwardApi } from "../shared/transforms";
+import { normalizeDownwardApi } from "../shared/src/transforms";
 import { loadPrograms, registrations, resolveOutput, resources } from "./mock-runtime";
 import { isSecret } from "@pulumi/pulumi";
 import { beforeAll, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 
 let programs: Awaited<ReturnType<typeof loadPrograms>>;
 beforeAll(async () => {
@@ -12,11 +10,11 @@ beforeAll(async () => {
 });
 
 describe("Infrastructure safeguards", () => {
-	test("marks the SSH private key as secret", async () => {
-		expect(await isSecret(programs.amazon.vpsPrivateKey)).toBe(true);
+	test("marks the Vault AWS secret access key as secret", async () => {
+		expect(await isSecret(programs.amazon.vaultAwsSecretAccessKey)).toBe(true);
 	});
 
-	test("configures component parents and replacement/protection/dependency options", async () => {
+	test("protects backend state resources", async () => {
 		const named = await Promise.all(
 			registrations.map(async (args) => ({
 				args,
@@ -34,15 +32,6 @@ describe("Infrastructure safeguards", () => {
 			}
 			return value.args;
 		};
-		const server = registration("vps-main", "connor-bray:infrastructure:aws:vps:Server");
-		const instance = registration("vps-main", "aws:lightsail/instance:Instance");
-		expect(instance.opts.parent).toBe(server.resource);
-		if (!("deleteBeforeReplace" in instance.opts)) {
-			throw new Error("Missing deleteBeforeReplace option.");
-		}
-		expect(instance.opts.deleteBeforeReplace).toBe(true);
-		expect(instance.opts.replaceOnChanges).toEqual(["userData"]);
-		expect(registration("vps-main-keys").opts.parent).toBe(server.resource);
 		expect(registration("state-bucket").opts.protect).toBe(true);
 		expect(registration("state-secrets-key", "aws:kms/key:Key").opts.protect).toBe(true);
 	});
@@ -94,38 +83,6 @@ test("creates a rotating KMS key and exports a region-qualified secrets provider
 			},
 		],
 	});
-});
-
-test("loads the bootstrap script and substitutes only the SSH port", () => {
-	const instance = resources.find(
-		(resource) => resource.type === "aws:lightsail/instance:Instance",
-	);
-	const original = readFileSync(
-		new URL("../cloud/amazon/src/vps/init.sh", import.meta.url),
-		"utf8",
-	);
-	expect(instance?.inputs.userData).toBe(original.replaceAll("__SSH_PORT__", "23456"));
-});
-
-test.each([1024, 65535, 23456])("accepts valid SSH port %s", (port) => {
-	expect(parseSshPort(String(port))).toBe(port);
-});
-
-test.each([
-	undefined,
-	"",
-	"1023",
-	"65536",
-	"22",
-	"23456\n",
-	" 23456",
-	"+23456",
-	"2e4",
-	"123.5",
-])("rejects invalid SSH port %s", (port) => {
-	expect(() => parseSshPort(port)).toThrow(
-		"VPS_SSH_PORT must be an integer between 1024 and 65535.",
-	);
 });
 
 describe("Helm resource transforms", () => {

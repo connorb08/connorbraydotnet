@@ -10,4 +10,4 @@ type ValidationError = {
 
 export type ValidationResponse = ValidationOk | ValidationError;
 
-export type ValidationHandler<T = unknown> = (data: T | unknown) => ValidationResponse;
+export type ValidationHandler = (data: unknown) => ValidationResponse;

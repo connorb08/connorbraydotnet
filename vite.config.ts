@@ -1,4 +1,4 @@
-import { infrastructureOverride } from "./infrastructure/vite.config";
+import { infrastructureOverride } from "./infrastructure/vite.overrides.ts";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({

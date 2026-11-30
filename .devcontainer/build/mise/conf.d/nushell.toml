@@ -1,0 +1,5 @@
+[tools.nushell]
+version = "0.117.0"
+
+[tool_alias]
+nushell = "aqua:nushell/nushell"

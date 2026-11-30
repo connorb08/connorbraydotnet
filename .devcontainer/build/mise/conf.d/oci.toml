@@ -1,0 +1,5 @@
+[tools]
+oci = "3.97.1"
+
+[tool_alias]
+oci = "github:oracle/oci-cli"

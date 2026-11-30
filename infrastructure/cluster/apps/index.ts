@@ -12,7 +12,7 @@ import { ClusterTailscaleOperator } from "./tailscale";
 import { VaultApp } from "./vault";
 import { VikunjaApp } from "./vikunja";
 import { ComponentResource, Config, type ComponentResourceOptions } from "@pulumi/pulumi";
-import { requireCredential } from "@root/inf/config";
+import { requireCredential } from "inf-shared/config";
 
 export class ClusterApps extends ComponentResource {
 	public readonly tailscale: ClusterTailscaleOperator;

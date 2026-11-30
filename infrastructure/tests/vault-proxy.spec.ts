@@ -304,6 +304,7 @@ setInterval(() => {}, 1000);
 		const pidFile = join(setup.directory, "proxy.pid");
 		const deadline = Date.now() + 5000;
 		while (!existsSync(pidFile) && Date.now() < deadline) {
+			// oxlint-disable-next-line no-await-in-loop -- polling for the pid file.
 			await Bun.sleep(10);
 		}
 		if (!existsSync(pidFile)) {

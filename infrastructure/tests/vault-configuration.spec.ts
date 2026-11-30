@@ -1,5 +1,5 @@
 import type { ResourceTransformationArgs } from "@pulumi/pulumi";
-import { requireRecord } from "../shared/transforms";
+import { requireRecord } from "../shared/src/transforms";
 import { resolveOutput } from "./mock-runtime";
 import { isSecret, runtime } from "@pulumi/pulumi";
 import { expect, test } from "bun:test";

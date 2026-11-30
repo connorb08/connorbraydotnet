@@ -33,13 +33,17 @@ describe("pulumi generator", () => {
 		expect(tree.read("inf/test/src/index.ts", "utf-8")).toContain("export {}");
 		expect(tree.read("inf/test/Pulumi.yaml", "utf-8")).toMatch(/name: ["']?test["']?/);
 		expect(tree.read("inf/test/Pulumi.yaml", "utf-8")).toContain("typescript: false");
-		expect(tree.read("inf/test/Pulumi.dev.yaml", "utf-8")).toContain("secretsprovider: awskms://");
+		expect(tree.read("inf/test/Pulumi.dev.yaml", "utf-8")).toContain(
+			"secretsprovider: awskms://",
+		);
 	});
 
 	it("should support a parent directory within inf", async () => {
 		await pulumiGenerator(tree, { ...options, directory: "Apps" });
 		expect(readJson(tree, "inf/Apps/test/package.json").name).toBe("inf-apps-test");
-		expect(readJson(tree, "inf/Apps/test/tsconfig.json").extends).toBe("../../tsconfig.json");
+		expect(readJson(tree, "inf/Apps/test/tsconfig.json").extends).toBe(
+			"../../tsconfig.json",
+		);
 		expect(tree.exists("inf/Apps/test/src/index.ts")).toBe(true);
 	});
 });

@@ -13,7 +13,7 @@ export const ThemeProvider = ({
 
 	const setTheme = useCallback(
 		(newTheme: Theme) => {
-			submit({ theme: newTheme }, { method: "post", action: "/_session" });
+			void submit({ theme: newTheme }, { method: "post", action: "/_session" });
 			setCurrentTheme(newTheme);
 		},
 		[submit],

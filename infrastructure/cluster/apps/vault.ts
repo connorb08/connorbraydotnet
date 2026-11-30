@@ -6,11 +6,13 @@ import type {
 	ResourceTransformArgs,
 	ResourceTransformResult,
 } from "@pulumi/pulumi";
+import type * as Oracle from "inf-oracle";
 import { createTailscaleIngress } from "../network/tailscale-ingress";
 import { core, helm } from "@pulumi/kubernetes";
-import { ComponentResource, secret } from "@pulumi/pulumi";
+import { ComponentResource, interpolate, secret } from "@pulumi/pulumi";
 import { PrivateKey, SelfSignedCert } from "@pulumi/tls";
-import { addPodTlsChecksum } from "@root/inf/transforms";
+import { StackRef } from "inf-shared/stack-ref";
+import { addPodTlsChecksum } from "inf-shared/transforms";
 import { createHash } from "node:crypto";
 
 const appName = "vault";
@@ -38,7 +40,10 @@ export class VaultApp extends ComponentResource {
 		const tlsSecret = new core.v1.Secret(
 			"vault-internal-tls",
 			{
-				metadata: { name: "vault-internal-tls", namespace: namespace.metadata.name },
+				metadata: {
+					name: "vault-internal-tls",
+					namespace: namespace.metadata.name,
+				},
 				type: "kubernetes.io/tls",
 				stringData: {
 					"tls.crt": certificate.certPem,
@@ -48,6 +53,15 @@ export class VaultApp extends ComponentResource {
 			},
 			{ additionalSecretOutputs: ["data", "stringData"], parent: this },
 		);
+		// Auto-unseal with OCI KMS; Vault authenticates as the node's instance principal.
+		const oracle = StackRef<typeof Oracle>("oracle", undefined, {
+			parent: this,
+		});
+		const unsealKeyId = oracle.requireOutput("vaultUnsealKeyId");
+		const unsealCryptoEndpoint = oracle.requireOutput("vaultUnsealCryptoEndpoint");
+		const unsealManagementEndpoint = oracle.requireOutput(
+			"vaultUnsealManagementEndpoint",
+		);
 		const tlsChecksum = certificate.certPem.apply((pem) =>
 			createHash("sha256").update(pem, "utf8").digest("hex").toUpperCase(),
 		);
@@ -56,17 +70,28 @@ export class VaultApp extends ComponentResource {
 			{
 				name: "vault",
 				chart: "vault",
+				version: "0.35.0",
 				namespace: namespace.metadata.name,
 				repositoryOpts: { repo: "https://helm.releases.hashicorp.com" },
 				values: {
 					global: { tlsDisable: false },
+					injector: {
+						// Single node + required pod anti-affinity: replace the pod instead of surging.
+						strategy: {
+							type: "RollingUpdate",
+							rollingUpdate: { maxSurge: 0, maxUnavailable: 1 },
+						},
+					},
 					server: {
 						dataStorage: {
 							enabled: true,
 							size: "10Gi",
 						},
 						volumes: [
-							{ name: "internal-tls", secret: { secretName: "vault-internal-tls" } },
+							{
+								name: "internal-tls",
+								secret: { secretName: "vault-internal-tls" },
+							},
 						],
 						volumeMounts: [
 							{
@@ -86,7 +111,7 @@ export class VaultApp extends ComponentResource {
 							raft: {
 								enabled: true,
 								setNodeId: true,
-								config: `ui = true
+								config: interpolate`ui = true
 listener "tcp" {
   address = "[::]:8200"
   cluster_address = "[::]:8201"
@@ -96,6 +121,12 @@ listener "tcp" {
 }
 storage "raft" {
   path = "/vault/data"
+}
+seal "ocikms" {
+  key_id              = "${unsealKeyId}"
+  crypto_endpoint     = "${unsealCryptoEndpoint}"
+  management_endpoint = "${unsealManagementEndpoint}"
+  auth_type_api_key   = "false"
 }
 disable_mlock = true`,
 							},

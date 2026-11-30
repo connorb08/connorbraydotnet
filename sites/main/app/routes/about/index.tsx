@@ -210,7 +210,7 @@ export async function clientLoader({ request, serverLoader }: Route.ClientLoader
 	const { resumeData, leadershipRoles, aboutMe } = await serverLoader();
 
 	// Cache the data in sessionStorage for future use
-	resumeData.then((data) => {
+	void resumeData.then((data) => {
 		sessionStorage.setItem(
 			cacheKey,
 			JSON.stringify({ resumeData: data, leadershipRoles, aboutMe }),

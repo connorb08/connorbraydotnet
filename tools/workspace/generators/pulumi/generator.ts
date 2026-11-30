@@ -1,10 +1,5 @@
 import type { PulumiGeneratorSchema } from "./schema";
-import {
-	formatFiles,
-	generateFiles,
-	names,
-	type Tree,
-} from "@nx/devkit";
+import { formatFiles, generateFiles, names, type Tree } from "@nx/devkit";
 import { join, relative } from "node:path";
 
 export async function pulumiGenerator(tree: Tree, options: PulumiGeneratorSchema) {

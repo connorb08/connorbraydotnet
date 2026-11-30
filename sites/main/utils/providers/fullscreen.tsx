@@ -12,7 +12,7 @@ export const FullscreenProvider = ({
 
 	const toggleFullscreen = useCallback(() => {
 		const nextFullscreen = !isFullscreen;
-		submit(
+		void submit(
 			{ fullscreen: String(nextFullscreen) },
 			{ method: "post", action: "/_session" },
 		);

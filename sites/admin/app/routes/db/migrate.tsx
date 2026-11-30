@@ -30,7 +30,7 @@ export function useMigrationButton() {
 	const message = pending ? "" : (fetcher.data?.message ?? "");
 
 	const handleClick = () => {
-		fetcher.submit(null, { method: "post", action: "/db/migrate" });
+		void fetcher.submit(null, { method: "post", action: "/db/migrate" });
 	};
 
 	return {

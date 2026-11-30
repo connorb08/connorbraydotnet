@@ -1,8 +1,9 @@
 import type { ClusterCertificateManager } from "../apps/cert-manager";
 import type { ComponentResourceOptions } from "@pulumi/pulumi";
+import type * as Cloudflare from "inf-cloudflare";
 import { apiextensions, core, helm } from "@pulumi/kubernetes";
 import { ComponentResource, Config, secret } from "@pulumi/pulumi";
-import { TypedStackReference } from "@root/inf/stack-ref";
+import { TypedStackReference } from "inf-shared/stack-ref";
 
 export class ClusterGateway extends ComponentResource {
 	public readonly gateway: apiextensions.CustomResource;
@@ -23,7 +24,7 @@ export class ClusterGateway extends ComponentResource {
 			options,
 		);
 		const config = new Config();
-		const cloudflare = new TypedStackReference<"cloudflare">(
+		const cloudflare = new TypedStackReference<typeof Cloudflare>(
 			"cloudflare",
 			{ name: config.require("cloudflareStack") },
 			{ parent: this },

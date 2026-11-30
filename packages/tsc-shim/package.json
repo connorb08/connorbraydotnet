@@ -1,0 +1,12 @@
+{
+	"name": "@connorbraydotnet/ts-shim",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"@types/bun": "catalog:",
+		"tsrs": "catalog:"
+	},
+	"bin": {
+		"tsc": "./tsc.ts"
+	}
+}

@@ -1,4 +1,4 @@
-import { requireCredential } from "../shared/config";
+import { requireCredential } from "../shared/src/config";
 import { resolveOutput } from "./mock-runtime";
 import { Config, isSecret, runtime } from "@pulumi/pulumi";
 import { beforeAll, expect, test } from "bun:test";
@@ -28,7 +28,7 @@ test.each([
 				"-e",
 				`
 import { Config, runtime } from ${JSON.stringify(import.meta.resolve("@pulumi/pulumi"))};
-import { requireCredential } from ${JSON.stringify(import.meta.resolve("../shared/config"))};
+import { requireCredential } from ${JSON.stringify(import.meta.resolve("../shared/src/config"))};
 runtime.setAllConfig({ "Helpers:credential": ${JSON.stringify(value)} });
 requireCredential(new Config("Helpers"), "credential", "Example");
 `,

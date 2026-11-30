@@ -1,0 +1,29 @@
+{
+	"name": "inf-shared",
+	"private": true,
+	"type": "module",
+	"main": "src/index.ts",
+	"exports": {
+		".": "./src/index.ts",
+		"./config": "./src/config.ts",
+		"./stack-ref": "./src/stack-ref.ts",
+		"./transforms": "./src/transforms.ts",
+		"./utils": "./src/utils.ts"
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"typecheck": "tsc -b"
+	},
+	"dependencies": {
+		"@pulumi/kubernetes": "catalog:",
+		"@pulumi/pulumi": "catalog:",
+		"@pulumi/random": "catalog:"
+	},
+	"nx": {
+		"targets": {
+			"lint": {},
+			"format:check": {},
+			"format:write": {}
+		}
+	}
+}

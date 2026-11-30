@@ -1,5 +1,5 @@
 import type { Output } from "@pulumi/pulumi";
-import { StackRef, type TypedStackReference } from "../shared/stack-ref";
+import { StackRef, type TypedStackReference } from "../shared/src/stack-ref";
 import { isSecret, runtime } from "@pulumi/pulumi";
 import { expect, expectTypeOf, test } from "bun:test";
 
@@ -25,9 +25,11 @@ test("infers stack outputs and resolves case-sensitive deployed project names", 
 	);
 	try {
 		await runtime.runInPulumiStack(async () => {
-			const cluster = StackRef("cluster");
-			const custom = StackRef("cluster", "prod");
-			expectTypeOf(cluster).toEqualTypeOf<TypedStackReference<"cluster">>();
+			const cluster = StackRef<typeof import("../cluster/index")>("cluster");
+			const custom = StackRef<typeof import("../cluster/index")>("cluster", "prod");
+			expectTypeOf(cluster).toEqualTypeOf<
+				TypedStackReference<typeof import("../cluster/index")>
+			>();
 			expectTypeOf(cluster.requireOutput("authentikUrl")).toEqualTypeOf<Output<string>>();
 			expectTypeOf(cluster.getOutput("authentikUrl")).toEqualTypeOf<
 				Output<string | undefined>

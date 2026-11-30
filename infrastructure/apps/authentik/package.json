@@ -4,31 +4,19 @@
 	"type": "module",
 	"main": "index.ts",
 	"scripts": {
-		"build": "tsc -b",
-		"typecheck": "tsc -b",
-		"deploy:preview": "pulumi preview",
+		"preview": "pulumi preview",
 		"deploy": "pulumi up"
 	},
 	"dependencies": {
 		"@pulumi/authentik": "file:sdks/authentik",
-		"@root/inf": "workspace:*",
 		"awilix": "catalog:",
 		"@pulumi/random": "catalog:",
 		"@pulumi/pulumi": "catalog:",
-		"@pulumi/vault": "catalog:"
+		"@pulumi/vault": "catalog:",
+		"inf-shared": "workspace:*"
 	},
-	"nx": {
-		"targets": {
-			"lint": {},
-			"format:check": {},
-			"format:write": {},
-			"deploy:preview": {
-				"cache": false
-			},
-			"deploy": {
-				"cache": false
-			}
-		}
+	"devDependencies": {
+		"inf-cluster": "workspace:*"
 	},
 	"trustedDependencies": [
 		"@pulumi/authentik"

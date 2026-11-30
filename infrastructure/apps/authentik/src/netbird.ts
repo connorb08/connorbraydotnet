@@ -3,8 +3,8 @@ import type { Application } from "@pulumi/authentik";
 import type { Output } from "@pulumi/pulumi";
 import { createOidcApplication } from "./oidc";
 import { output } from "@pulumi/pulumi";
-import { generateSecret } from "@root/inf/utils";
 import { asFunction } from "awilix";
+import { generateSecret } from "inf-shared/utils";
 
 export interface NetbirdOidc {
 	application: Application;

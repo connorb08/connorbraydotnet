@@ -38,7 +38,7 @@ test("manages Authentik as an additional NetBird identity provider with an expli
 	]);
 	try {
 		await runtime.runInPulumiStack(async () => {
-			const app = await import("../apps/netbird/index");
+			const app = await import("../apps/netbird/src/index");
 			expect(await isSecret(app.authentikRedirectUrl)).toBe(false);
 			expect(await resolveOutput(app.authentikRedirectUrl)).toBe(
 				"https://netbird.example-tailnet.ts.net/oauth2/callback",

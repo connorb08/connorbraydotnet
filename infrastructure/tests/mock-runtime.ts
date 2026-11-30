@@ -1,5 +1,5 @@
 import type { Output, ResourceTransformationArgs } from "@pulumi/pulumi";
-import { requireRecord } from "../shared/transforms";
+import { requireRecord } from "../shared/src/transforms";
 import { runtime } from "@pulumi/pulumi";
 import process from "node:process";
 

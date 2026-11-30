@@ -2,18 +2,20 @@
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
 		"allowImportingTsExtensions": true,
-		"rootDir": "..",
+		"rootDir": ".",
 		"outDir": ".tsbuildinfo"
 	},
-	"include": [
-		"**/*.ts",
-		"../shared/*.ts",
-		"../cloud/*/src/**/*.ts",
-		"../cloud/cloudflare/*.ts",
-		"../backend/src/**/*.ts",
-		"../apps/authentik/index.ts",
-		"../apps/authentik/src/**/*.ts",
-		"../kubes/src/**/*.ts"
-	],
-	"exclude": ["../**/node_modules/**", "../**/.tsbuildinfo/**"]
+	"include": ["**/*.ts"],
+	"exclude": ["node_modules", ".tsbuildinfo"],
+	"references": [
+		{
+			"path": "../cloud/cloudflare"
+		},
+		{
+			"path": "../cloud/oracle"
+		},
+		{
+			"path": "../shared"
+		}
+	]
 }

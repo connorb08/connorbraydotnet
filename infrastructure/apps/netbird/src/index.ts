@@ -14,13 +14,15 @@
 
 // donetick
 
+import type * as Authentik from "inf-apps-auth";
+import type * as Cluster from "inf-cluster";
 import { IdentityProvider, Provider } from "@pulumi/netbird";
 import { Config } from "@pulumi/pulumi";
-import { requireCredential } from "@root/inf/config";
-import { StackRef } from "@root/inf/stack-ref";
+import { requireCredential } from "inf-shared/config";
+import { StackRef } from "inf-shared/stack-ref";
 
-const cluster = StackRef("cluster");
-const authentik = StackRef("authentik");
+const cluster = StackRef<typeof Cluster>("cluster");
+const authentik = StackRef<typeof Authentik>("authentik");
 const managementUrl = cluster.requireOutput("netbirdUrl");
 const provider = new Provider("netbird", {
 	managementUrl,

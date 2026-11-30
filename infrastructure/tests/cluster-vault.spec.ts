@@ -10,7 +10,7 @@ import {
 	tailscaleIngress,
 } from "../cluster/network/tailscale-ingress";
 import { waitForPostgresql } from "../cluster/resources/database/cluster";
-import { requireRecord } from "../shared/transforms";
+import { requireRecord } from "../shared/src/transforms";
 import { isSecret, output, runtime } from "@pulumi/pulumi";
 import { beforeAll, expect, test } from "bun:test";
 import { Buffer } from "node:buffer";

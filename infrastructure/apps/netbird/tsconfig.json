@@ -4,6 +4,16 @@
 		"rootDir": ".",
 		"outDir": ".tsbuildinfo"
 	},
-	"include": ["**/*.ts"],
-	"exclude": ["sdks", "node_modules", ".tsbuildinfo"]
+	"include": ["src/**/*.ts"],
+	"references": [
+		{
+			"path": "../../shared"
+		},
+		{
+			"path": "../authentik"
+		},
+		{
+			"path": "../../cluster"
+		}
+	]
 }

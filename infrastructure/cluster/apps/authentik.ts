@@ -3,8 +3,8 @@ import type { PostgresqlConnection } from "../resources/database/types";
 import type { ComponentResourceOptions, Output } from "@pulumi/pulumi";
 import { core, helm } from "@pulumi/kubernetes";
 import { ComponentResource, Config } from "@pulumi/pulumi";
-import { requireCredential } from "@root/inf/config";
-import { createNamespace, generateSecret } from "@root/inf/utils";
+import { requireCredential } from "inf-shared/config";
+import { createNamespace, generateSecret } from "inf-shared/utils";
 
 export class AuthentikApp extends ComponentResource {
 	public readonly chart: helm.v4.Chart;
@@ -44,6 +44,13 @@ export class AuthentikApp extends ComponentResource {
 				values: {
 					authentik: {
 						secret_key: this.secretKey,
+						// The chart defaults to DB-IP paths, but the image ships GeoLite2 databases.
+						events: {
+							context_processors: {
+								geoip: "/geoip/GeoLite2-City.mmdb",
+								asn: "/geoip/GeoLite2-ASN.mmdb",
+							},
+						},
 						postgresql: {
 							host: database.host,
 							name: database.name,

@@ -41,7 +41,7 @@ const result = await Promise.allSettled(
 			await $`${command}`.quiet();
 			return file;
 		} catch {
-			return Promise.reject(`${file}`);
+			return Promise.reject(file);
 		}
 	}),
 );

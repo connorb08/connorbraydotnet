@@ -1,4 +1,4 @@
-import type { Migration, MigrationProvider } from "kysely";
+import type { Migration, MigrationProvider } from "kysely/migration";
 import { createQueensTable } from "../../models/queens";
 
 const migrations: Record<string, Migration> = {

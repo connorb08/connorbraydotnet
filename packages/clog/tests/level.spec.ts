@@ -9,9 +9,11 @@ describe("Logger Levels", () => {
 	beforeEach(() => {
 		logger = new Logger({
 			output: "console",
-			formatter: (_level, ...args) => `${args.join(" ")}`,
+			formatter: (_level, ...args) => args.join(" "),
 		});
 		loggerOutput = vi
+			// Spying on a private method.
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 			.spyOn(logger as unknown as { logConsole: Logger["logConsole"] }, "logConsole")
 			.mockImplementation((...args) => args[0]);
 	});

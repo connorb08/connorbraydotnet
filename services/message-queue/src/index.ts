@@ -2,7 +2,7 @@ import RouteMessage from "./router";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
 export class Entrypoint extends WorkerEntrypoint<Env> {
-	override async queue(batch: MessageBatch<unknown>): Promise<void> {
+	override async queue(batch: MessageBatch): Promise<void> {
 		try {
 			const [message] = batch.messages;
 			if (!message) {

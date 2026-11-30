@@ -15,6 +15,8 @@ export function normalizeDownwardApi(
 	const template = requireRecord(spec.template, message);
 	const podSpec = requireRecord(template.spec, message);
 	const containers = requireArray(podSpec.containers, message);
+	// Copies are intentional: Pulumi transform inputs must not be mutated.
+	// oxlint-disable-next-line oxc/no-map-spread
 	const updatedContainers = containers.map((value) => {
 		const container = requireRecord(value, "Tailscale pod containers must be mappings.");
 		if (!Object.hasOwn(container, "env")) {
@@ -26,6 +28,7 @@ export function normalizeDownwardApi(
 		);
 		return {
 			...container,
+			// oxlint-disable-next-line oxc/no-map-spread
 			env: environment.map((entry) => {
 				const variable = requireRecord(
 					entry,

@@ -1,4 +1,5 @@
-import type { Kysely, Migration, MigrationProvider } from "kysely";
+import type { Kysely } from "kysely";
+import type { Migration, MigrationProvider } from "kysely/migration";
 import { migrationLoaders } from "./migrations";
 
 type MigrationModule = {
@@ -70,7 +71,7 @@ export async function RollbackMigration(
 	n: number | undefined = 1,
 ): Promise<void> {
 	try {
-		const migrationDb = db as unknown as Kysely<MigrationDatabase>;
+		const migrationDb = db;
 		const migrations = await migrationProvider.getMigrations();
 
 		await db.transaction().execute(async (trx) => {

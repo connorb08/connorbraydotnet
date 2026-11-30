@@ -14,3 +14,5 @@ export const netbirdUrl = `https://${apps.netbird.hostname}`;
 export const vikunjaUrl = apps.vikunja.url;
 export const vikunjaOidcClientId = apps.vikunja.clientId;
 export const vikunjaOidcClientSecret = apps.vikunja.clientSecret;
+export const grafanaUrl = apps.monitoring.grafanaUrl;
+export const grafanaServiceAccountToken = apps.monitoring.grafanaServiceAccountToken;

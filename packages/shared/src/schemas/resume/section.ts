@@ -54,6 +54,8 @@ const BoardPositionItemSchema = {
 	additionalProperties: false,
 } as const;
 
+// ajv cannot infer JSONSchemaType through oneOf over item schemas.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 export const ResumeSectionSchema = {
 	type: "object",
 	properties: {

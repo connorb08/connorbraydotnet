@@ -1,7 +1,8 @@
+import type * as Cluster from "inf-cluster";
 import { Config, type Input, type Output } from "@pulumi/pulumi";
-import { requireCredential } from "@root/inf/config";
-import { StackRef } from "@root/inf/stack-ref";
 import { asFunction } from "awilix";
+import { requireCredential } from "inf-shared/config";
+import { StackRef } from "inf-shared/stack-ref";
 
 export interface StackConfig {
 	apiKey: Input<string>;
@@ -18,7 +19,7 @@ export interface StackConfig {
 export const config = asFunction((): StackConfig => {
 	const cfg = new Config("app");
 	const apiKey = requireCredential(cfg, "authentikApiKey", "Authentik");
-	const cluster = StackRef("cluster");
+	const cluster = StackRef<typeof Cluster>("cluster");
 	const apiEndpoint = cluster.requireOutput("authentikUrl");
 
 	return {

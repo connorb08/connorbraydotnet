@@ -11,4 +11,7 @@ const sizeMap: Record<Size, number> = {
 
 const getWidth = (size: Size) => sizeMap[size];
 
-export { getWidth, type Size, sizes };
+const isSize = (value: string): value is Size =>
+	(sizes as readonly string[]).includes(value);
+
+export { getWidth, isSize, type Size, sizes };

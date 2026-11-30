@@ -1,5 +1,6 @@
 import type { Database } from "../schema";
-import type { Kysely, Migration } from "kysely";
+import type { Kysely } from "kysely";
+import type { Migration } from "kysely/migration";
 import { sql } from "kysely";
 
 const DatabaseMigration = {

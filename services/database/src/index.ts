@@ -16,7 +16,7 @@ export class DatabaseObject extends DurableObject<Env> {
 			dialect: new DODialect({ ctx }),
 		});
 
-		ctx.blockConcurrencyWhile(async () => {
+		void ctx.blockConcurrencyWhile(async () => {
 			try {
 				await SetupDatabaseSchema(this.db);
 			} catch (error) {

@@ -44,7 +44,7 @@ export class Entrypoint extends WorkerEntrypoint<Env> {
 		}
 	}
 
-	public async RollbackMigration(n?: number | undefined): Promise<RPCResult<string>> {
+	public async RollbackMigration(n?: number): Promise<RPCResult<string>> {
 		try {
 			const db = new Kysely<MigrationDatabase>({
 				dialect: new D1Dialect({ database: this.env.DB }),

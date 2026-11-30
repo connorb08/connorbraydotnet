@@ -4,7 +4,10 @@
 	"type": "module",
 	"main": "index.ts",
 	"dependencies": {
-		"@root/inf": "workspace:*"
+		"inf-shared": "workspace:*"
+	},
+	"devDependencies": {
+		"inf-oracle": "workspace:*"
 	},
 	"scripts": {
 		"build": "tsc -p tsconfig.json",

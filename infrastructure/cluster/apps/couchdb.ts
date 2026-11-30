@@ -3,7 +3,7 @@ import type { ComponentResourceOptions, Output, Resource } from "@pulumi/pulumi"
 import { tailscaleIngress } from "../network/tailscale-ingress";
 import { apiextensions, core, helm } from "@pulumi/kubernetes";
 import { all, ComponentResource, Config, unsecret } from "@pulumi/pulumi";
-import { requireCredential } from "@root/inf/config";
+import { requireCredential } from "inf-shared/config";
 import { createHash } from "node:crypto";
 
 const appName = "couchdb";

@@ -4,8 +4,8 @@
 	"type": "module",
 	"main": "src/index.ts",
 	"scripts": {
-		"build": "tsc -p tsconfig.json",
-		"typecheck": "tsc -p tsconfig.json --noEmit",
+		"build": "tsc -b",
+		"typecheck": "tsc --noEmit",
 		"deploy:preview": "pulumi preview",
 		"deploy": "pulumi up"
 	},

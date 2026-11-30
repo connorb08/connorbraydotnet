@@ -8,7 +8,8 @@ system_packages.managers = ["apt"]
 locked = true
 
 [oci]
-from = "debian:trixie-slim"
+# from: passed as --from by docker/builder.Dockerfile (devenv-base from the
+# registry), so the mise layers sit on top of the base layers.
 user_id = 1000
 group_id = 1000
 mount_point = "/usr/local/share/mise"

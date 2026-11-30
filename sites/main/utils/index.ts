@@ -36,7 +36,7 @@ export function usePromise<T>(promise: Promise<T> | T, defaultValue: T): StateDa
 
 	useEffect(() => {
 		if (!(promise instanceof Promise)) {
-			return;
+			return undefined;
 		}
 
 		let active = true;
