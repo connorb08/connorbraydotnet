@@ -22,7 +22,7 @@ export interface VaultOidc {
 }
 
 export const vault = asFunction(
-	({ config, provider, root, users }: Cradle): VaultOidc => {
+	({ config, provider, root, users, providerFlows }: Cradle): VaultOidc => {
 		const clientId = "vault";
 		const [, , clientSecret] = generateSecret("vault-oidc", root);
 		const application = createOidcApplication(
@@ -32,6 +32,7 @@ export const vault = asFunction(
 				clientId,
 				clientSecret,
 				url: config.vaultUrl,
+				icon: "vault",
 				redirectUris: output(config.vaultUrl).apply((url) => [
 					{ matching_mode: "strict", url: `${url}/ui/vault/auth/oidc/oidc/callback` },
 					// `vault login -method=oidc` listens here for the CLI callback.
@@ -40,6 +41,7 @@ export const vault = asFunction(
 			},
 			provider,
 			root,
+			providerFlows,
 		);
 		const userGroup = createGroup("vault-users", "Vault Users", userUsernames, {
 			users,

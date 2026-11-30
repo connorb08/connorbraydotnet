@@ -197,13 +197,14 @@ export async function loader() {
  * This function is used to improve performance by reducing the number of requests made to the server.
  */
 export async function clientLoader({ request, serverLoader }: Route.ClientLoaderArgs) {
-	// Check if the data is already cached in sessionStorage
-	const cacheKey = request.url;
-	const cachedData = sessionStorage.getItem(cacheKey);
+	// Check if the data is already cached in sessionStorage. Bump CACHE_VERSION whenever the
+	// Resume shape changes, so tabs still holding data from an older deploy refetch it.
+	const cacheKey = `about:${CACHE_VERSION}:${request.url}`;
+	const cachedData = readCache(cacheKey);
 
 	// If the data is cached, return it
 	if (cachedData) {
-		return JSON.parse(cachedData);
+		return cachedData;
 	}
 
 	// If the data is not cached, fetch it from the server
@@ -211,13 +212,57 @@ export async function clientLoader({ request, serverLoader }: Route.ClientLoader
 
 	// Cache the data in sessionStorage for future use
 	void resumeData.then((data) => {
-		sessionStorage.setItem(
-			cacheKey,
-			JSON.stringify({ resumeData: data, leadershipRoles, aboutMe }),
-		);
+		try {
+			sessionStorage.setItem(
+				cacheKey,
+				JSON.stringify({ resumeData: data, leadershipRoles, aboutMe }),
+			);
+		} catch {
+			// Storage full or blocked: skip caching.
+		}
 	});
 
 	return { resumeData, leadershipRoles, aboutMe };
+}
+
+const CACHE_VERSION = "v2";
+
+type AboutLoaderData = Awaited<ReturnType<typeof loader>>;
+type CachedAboutData = Omit<AboutLoaderData, "resumeData"> & { resumeData: Resume };
+
+/** Returns the cached loader data, or undefined when it is missing, unreadable or the wrong shape. */
+function readCache(key: string): CachedAboutData | undefined {
+	try {
+		const raw = sessionStorage.getItem(key);
+		if (!raw) {
+			return undefined;
+		}
+		const parsed: unknown = JSON.parse(raw);
+		if (isCachedAboutData(parsed)) {
+			return parsed;
+		}
+		sessionStorage.removeItem(key);
+	} catch {
+		// Blocked storage or corrupt JSON: fall through and refetch.
+	}
+	return undefined;
+}
+
+function isCachedAboutData(value: unknown): value is CachedAboutData {
+	if (typeof value !== "object" || value === null || !("resumeData" in value)) {
+		return false;
+	}
+	const { resumeData } = value;
+	return (
+		typeof resumeData === "object" &&
+		resumeData !== null &&
+		"sections" in resumeData &&
+		Array.isArray(resumeData.sections) &&
+		"skills" in resumeData &&
+		Array.isArray(resumeData.skills) &&
+		"leadershipRoles" in value &&
+		Array.isArray(value.leadershipRoles)
+	);
 }
 
 function AboutRoute({ loaderData }: Route.ComponentProps) {

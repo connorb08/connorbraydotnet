@@ -13,31 +13,35 @@ export interface NetbirdOidc {
 	issuer: Output<string>;
 }
 
-export const netbird = asFunction(({ config, provider, root }: Cradle): NetbirdOidc => {
-	const clientId = "netbird";
-	const [, , clientSecret] = generateSecret("netbird-oidc", root);
-	const application = createOidcApplication(
-		"netbird",
-		{
-			name: "NetBird",
+export const netbird = asFunction(
+	({ config, provider, root, providerFlows }: Cradle): NetbirdOidc => {
+		const clientId = "netbird";
+		const [, , clientSecret] = generateSecret("netbird-oidc", root);
+		const application = createOidcApplication(
+			"netbird",
+			{
+				name: "NetBird",
+				clientId,
+				clientSecret,
+				url: config.netbirdUrl,
+				icon: "netbird",
+				redirectUris: config.netbirdUrl.apply((url) => [
+					{
+						matching_mode: "strict",
+						url: `${url}/oauth2/callback`,
+					},
+					{ matching_mode: "strict", url: `${url}/oauth2/logout/callback` },
+				]),
+			},
+			provider,
+			root,
+			providerFlows,
+		);
+		return {
+			application,
 			clientId,
 			clientSecret,
-			url: config.netbirdUrl,
-			redirectUris: config.netbirdUrl.apply((url) => [
-				{
-					matching_mode: "strict",
-					url: `${url}/oauth2/callback`,
-				},
-				{ matching_mode: "strict", url: `${url}/oauth2/logout/callback` },
-			]),
-		},
-		provider,
-		root,
-	);
-	return {
-		application,
-		clientId,
-		clientSecret,
-		issuer: output(config.apiEndpoint).apply((url) => `${url}/application/o/netbird/`),
-	};
-}).singleton();
+			issuer: output(config.apiEndpoint).apply((url) => `${url}/application/o/netbird/`),
+		};
+	},
+).singleton();

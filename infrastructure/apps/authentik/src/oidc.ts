@@ -1,9 +1,9 @@
+import type { ProviderFlows } from "./provider-flows";
 import type { Provider } from "@pulumi/authentik";
 import type { Input, Resource } from "@pulumi/pulumi";
 import {
 	Application,
 	getCertificateKeyPairOutput,
-	getFlowOutput,
 	getPropertyMappingProviderScopeOutput,
 	ProviderOauth2,
 } from "@pulumi/authentik";
@@ -16,20 +16,15 @@ export function createOidcApplication(
 		clientId: Input<string>;
 		clientSecret: Input<string>;
 		url: Input<string>;
+		/** Application library icon, served from connorbray.net/icons/apps/. */
+		icon: string;
 		redirectUris: Input<Input<Record<string, Input<string>>>[]>;
 	},
 	provider: Provider,
 	root: Resource,
+	flows: ProviderFlows,
 ): Application {
 	const options = { provider, parent: root };
-	const authorization = getFlowOutput(
-		{ slug: "default-provider-authorization-explicit-consent" },
-		options,
-	);
-	const invalidation = getFlowOutput(
-		{ slug: "default-provider-invalidation-flow" },
-		options,
-	);
 	const signingKey = getCertificateKeyPairOutput(
 		{ name: "authentik Self-signed Certificate" },
 		options,
@@ -49,8 +44,8 @@ export function createOidcApplication(
 			clientSecret: args.clientSecret,
 			clientType: "confidential",
 			grantTypes: ["authorization_code", "refresh_token"],
-			authorizationFlow: authorization.id,
-			invalidationFlow: invalidation.id,
+			authorizationFlow: flows.authorization,
+			invalidationFlow: flows.invalidation,
 			signingKey: signingKey.id,
 			includeClaimsInIdToken: true,
 			propertyMappings: scopes,
@@ -66,6 +61,7 @@ export function createOidcApplication(
 			name: args.name,
 			slug,
 			metaLaunchUrl: args.url,
+			metaIcon: `https://connorbray.net/icons/apps/${args.icon}.svg`,
 			protocolProvider: oauth.id.apply((id) => {
 				const value = Number(id);
 				if (!Number.isSafeInteger(value) || value <= 0) {

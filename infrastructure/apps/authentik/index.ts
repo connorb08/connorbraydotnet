@@ -5,6 +5,7 @@ export const users = container.cradle.users.map((user) => ({
 	username: user.username,
 }));
 
+export const brandDomain = container.cradle.brand.domain;
 export const netbirdApplication = container.cradle.netbird.application.slug;
 export const netbirdOidcClientId = container.cradle.netbird.clientId;
 export const netbirdOidcClientSecret = container.cradle.netbird.clientSecret;

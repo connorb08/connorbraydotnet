@@ -1,0 +1,157 @@
+/*
+ * Connor Bray brand for Authentik. Colors come from connorbray.net's Material 3 dark palette.
+ * Fonts load from fonts.connorbray.net, the site's Google Fonts cache. The @import only takes
+ * effect in the page-level copy of this stylesheet (shadow roots ignore it), which is enough:
+ * loaded font faces are shared by the whole document.
+ */
+@import url("https://fonts.connorbray.net/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap");
+
+:root,
+:host {
+	--cb-background: #0f1417;
+	--cb-surface: #1b2023;
+	--cb-surface-high: #252b2d;
+	--cb-on-surface: #dee3e6;
+	--cb-on-surface-variant: #c0c8cc;
+	--cb-outline: #8a9296;
+	--cb-outline-variant: #40484c;
+	--cb-primary: #89d0ed;
+	--cb-on-primary: #003544;
+	--cb-primary-container: #004d62;
+	--cb-error: #ffb4ab;
+	--cb-font-body:
+		"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+		Arial, sans-serif;
+	--cb-font-heading: "Rajdhani", var(--cb-font-body);
+
+	--pf-global--FontFamily--sans-serif: var(--cb-font-body);
+	--pf-global--FontFamily--heading--sans-serif: var(--cb-font-heading);
+	--pf-global--primary-color--100: var(--cb-primary);
+	--pf-global--primary-color--200: #b9eaff;
+	--pf-global--primary-color--dark-100: var(--cb-primary);
+	--pf-global--active-color--100: var(--cb-primary);
+	--pf-global--link--Color: var(--cb-primary);
+	--pf-global--link--Color--hover: #b9eaff;
+	--pf-global--link--Color--dark: var(--cb-primary);
+	--pf-global--BackgroundColor--100: var(--cb-surface);
+	--pf-global--BackgroundColor--200: var(--cb-background);
+	--pf-global--BackgroundColor--dark-100: var(--cb-background);
+	--pf-global--BorderColor--100: var(--cb-outline-variant);
+	--pf-global--Color--100: var(--cb-on-surface);
+	--pf-global--Color--200: var(--cb-on-surface-variant);
+	--pf-global--danger-color--100: var(--cb-error);
+	--pf-global--BorderRadius--sm: 8px;
+	--pf-global--BorderRadius--lg: 16px;
+}
+
+/*
+ * Flow pages: Authentik 2026.8 paints the background from --ak-global--background-image on
+ * body::before. Replace the stock photo with a dot grid over blue glows in the site's colors.
+ */
+body {
+	--ak-global--background-image:
+		radial-gradient(circle at 1px 1px, rgb(137 208 237 / 9%) 1px, transparent 0),
+		radial-gradient(ellipse 70% 55% at 12% 8%, rgb(137 208 237 / 22%), transparent 70%),
+		radial-gradient(ellipse 60% 50% at 88% 92%, rgb(0 103 128 / 40%), transparent 70%),
+		linear-gradient(160deg, #0f1417 0%, #121a1e 55%, #0b1013 100%) !important;
+	background-color: var(--cb-background);
+}
+
+body::before {
+	background-size:
+		28px 28px,
+		cover,
+		cover,
+		cover !important;
+	background-repeat: repeat, no-repeat, no-repeat, no-repeat !important;
+}
+
+.pf-c-login__main {
+	background-color: rgb(27 32 35 / 88%) !important;
+	border: 1px solid var(--cb-outline-variant);
+	border-radius: 16px;
+	box-shadow: 0 24px 64px rgb(0 0 0 / 45%);
+	backdrop-filter: blur(12px);
+}
+
+.pf-c-login__main-header,
+.pf-c-title {
+	font-family: var(--cb-font-heading);
+	letter-spacing: 0.02em;
+}
+
+/* No logo for now: hide it on the sign-in card and in the user/admin page header. */
+[part="branding"],
+.branding-logo,
+aside.brand .logo {
+	display: none !important;
+}
+
+/* Inputs and buttons. */
+.pf-c-form-control {
+	background-color: var(--cb-surface-high) !important;
+	border: 1px solid var(--cb-outline-variant) !important;
+	border-radius: 8px;
+	color: var(--cb-on-surface);
+}
+
+.pf-c-form-control:focus,
+.pf-c-form-control:focus-within {
+	border-color: var(--cb-primary) !important;
+	outline: 2px solid rgb(137 208 237 / 35%);
+	outline-offset: 1px;
+}
+
+/*
+ * Primary buttons: dark text (#003544) on light blue. PatternFly reads these variables in
+ * every state, and the dark theme redefines them, so set the variables, not just `color`.
+ */
+.pf-c-button.pf-m-primary,
+.pf-c-button.pf-m-primary:hover,
+.pf-c-button.pf-m-primary:focus,
+.pf-c-button.pf-m-primary:active,
+.pf-c-button.pf-m-primary.pf-m-active {
+	--pf-c-button--m-primary--Color: var(--cb-on-primary) !important;
+	--pf-c-button--m-primary--BackgroundColor: var(--cb-primary) !important;
+	--pf-c-button--m-primary--hover--Color: var(--cb-on-primary) !important;
+	--pf-c-button--m-primary--hover--BackgroundColor: #b9eaff !important;
+	--pf-c-button--m-primary--focus--Color: var(--cb-on-primary) !important;
+	--pf-c-button--m-primary--focus--BackgroundColor: #b9eaff !important;
+	--pf-c-button--m-primary--active--Color: var(--cb-on-primary) !important;
+	--pf-c-button--m-primary--active--BackgroundColor: #b9eaff !important;
+	color: var(--cb-on-primary) !important;
+	border-radius: 999px;
+	font-weight: 600;
+	letter-spacing: 0.03em;
+}
+
+.pf-c-button.pf-m-primary:hover,
+.pf-c-button.pf-m-primary:focus {
+	background-color: #b9eaff !important;
+}
+
+.pf-c-button.pf-m-primary:not(:hover, :focus) {
+	background-color: var(--cb-primary) !important;
+}
+
+.pf-c-button.pf-m-primary * {
+	color: inherit !important;
+}
+
+.pf-c-button.pf-m-secondary {
+	border-radius: 999px;
+	color: var(--cb-primary);
+}
+
+/*
+ * Footer: Authentik always appends a plain-text "Powered by authentik" item after any
+ * configured footer links. Hide that item; real links (rendered as anchors) stay visible.
+ */
+ak-brand-links li[data-kind="text"]:last-child {
+	display: none !important;
+}
+
+/* No language picker; the browser's language still decides the locale. */
+ak-locale-select {
+	display: none !important;
+}
