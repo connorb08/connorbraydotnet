@@ -10,9 +10,9 @@
 		"deploy": "pulumi up"
 	},
 	"peerDependencies": {
-		"@pulumi/pulumi": "*",
-		"typescript": "*",
-		"@pulumi/oci": "*"
+		"@pulumi/pulumi": "catalog:",
+		"typescript": "catalog:",
+		"@pulumi/oci": "catalog:"
 	},
 	"engines": {
 		"node": ">=22.18.0"

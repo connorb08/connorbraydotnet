@@ -27,13 +27,13 @@
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"@biomejs/js-api": "*",
-		"@types/bun": "*",
-		"@vitest/coverage-istanbul": "*",
-		"ajv": "*",
-		"ajv-formats": "*",
-		"depcheck": "*",
-		"typescript": "*",
-		"vitest": "*"
+		"@biomejs/js-api": "catalog:",
+		"@types/bun": "catalog:",
+		"@vitest/coverage-istanbul": "catalog:",
+		"ajv": "catalog:",
+		"ajv-formats": "catalog:",
+		"depcheck": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
 	}
 }

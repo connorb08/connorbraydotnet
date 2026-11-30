@@ -9,7 +9,7 @@
 		"types": "workspace:*"
 	},
 	"peerDependencies": {
-		"typescript": "*",
-		"wrangler": "*"
+		"typescript": "catalog:",
+		"wrangler": "catalog:"
 	}
 }

@@ -13,12 +13,12 @@
 		"deploy": "pulumi up"
 	},
 	"peerDependencies": {
-		"@pulumi/kubernetes": "*",
-		"@pulumi/pulumi": "*",
-		"@pulumi/tls": "*",
-		"@pulumi/vault": "*",
-		"@pulumi/random": "*",
-		"@pulumi/postgresql": "*"
+		"@pulumi/kubernetes": "catalog:",
+		"@pulumi/pulumi": "catalog:",
+		"@pulumi/tls": "catalog:",
+		"@pulumi/vault": "catalog:",
+		"@pulumi/random": "catalog:",
+		"@pulumi/postgresql": "catalog:"
 	},
 	"imports": {
 		"#storage": "./resources/storage.ts"

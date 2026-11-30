@@ -14,10 +14,10 @@
 		"vite-plus": "catalog:"
 	},
 	"peerDependencies": {
-		"@cloudflare/vite-plugin": "*",
-		"@types/node": "*",
-		"typescript": "*",
-		"vite": "*",
-		"wrangler": "*"
+		"@cloudflare/vite-plugin": "catalog:",
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"wrangler": "catalog:"
 	}
 }

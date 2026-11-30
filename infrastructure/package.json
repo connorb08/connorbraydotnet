@@ -11,8 +11,8 @@
 		"./utils": "./shared/utils.ts"
 	},
 	"peerDependencies": {
-		"@pulumi/kubernetes": "*",
-		"@pulumi/pulumi": "*",
-		"@pulumi/random": "*"
+		"@pulumi/kubernetes": "catalog:",
+		"@pulumi/pulumi": "catalog:",
+		"@pulumi/random": "catalog:"
 	}
 }

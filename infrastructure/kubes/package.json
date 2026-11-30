@@ -10,9 +10,9 @@
 		"deploy": "pulumi up"
 	},
 	"peerDependencies": {
-		"@pulumi/kubernetes": "*",
-		"@pulumi/pulumi": "*",
-		"@pulumi/tls": "*"
+		"@pulumi/kubernetes": "catalog:",
+		"@pulumi/pulumi": "catalog:",
+		"@pulumi/tls": "catalog:"
 	},
 	"dependencies": {
 		"@root/inf": "workspace:*"

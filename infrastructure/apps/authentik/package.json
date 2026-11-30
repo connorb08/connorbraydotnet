@@ -11,13 +11,11 @@
 	},
 	"dependencies": {
 		"@pulumi/authentik": "file:sdks/authentik",
-		"@root/inf": "workspace:*"
-	},
-	"peerDependencies": {
-		"@pulumi/random": "*",
-		"@pulumi/pulumi": "*",
-		"@pulumi/vault": "*",
-		"awilix": "*"
+		"@root/inf": "workspace:*",
+		"awilix": "catalog:",
+		"@pulumi/random": "catalog:",
+		"@pulumi/pulumi": "catalog:",
+		"@pulumi/vault": "catalog:"
 	},
 	"nx": {
 		"targets": {
@@ -34,8 +32,5 @@
 	},
 	"trustedDependencies": [
 		"@pulumi/authentik"
-	],
-	"devDependencies": {
-		"awilix": "^13.0.7"
-	}
+	]
 }

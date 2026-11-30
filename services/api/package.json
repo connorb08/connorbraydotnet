@@ -10,17 +10,17 @@
 		"typecheck": "tsc -b"
 	},
 	"dependencies": {
-		"hono": "^4.9.4",
+		"hono": "catalog:",
 		"types": "workspace:*"
 	},
 	"devDependencies": {
 		"vite-plus": "catalog:"
 	},
 	"peerDependencies": {
-		"@cloudflare/vite-plugin": "*",
+		"@cloudflare/vite-plugin": "catalog:",
 		"alerts": "workspace:*",
-		"typescript": "*",
-		"vite": "*",
-		"wrangler": "*"
+		"typescript": "catalog:",
+		"vite": "catalog:",
+		"wrangler": "catalog:"
 	}
 }

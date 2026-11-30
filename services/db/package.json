@@ -10,11 +10,11 @@
 		"typegen": "wrangler types"
 	},
 	"dependencies": {
-		"kysely": "^0.28.17",
-		"kysely-d1": "^0.4.0"
+		"kysely": "catalog:",
+		"kysely-d1": "catalog:"
 	},
 	"peerDependencies": {
-		"typescript": "*",
-		"wrangler": "*"
+		"typescript": "catalog:",
+		"wrangler": "catalog:"
 	}
 }

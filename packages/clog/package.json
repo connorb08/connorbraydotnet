@@ -20,6 +20,6 @@
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"vitest": "*"
+		"vitest": "catalog:"
 	}
 }

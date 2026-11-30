@@ -10,10 +10,10 @@
 		"deploy": "pulumi up"
 	},
 	"peerDependencies": {
-		"@pulumi/aws": "*",
-		"@pulumi/pulumi": "*",
-		"@pulumi/tls": "*",
-		"awilix": "*"
+		"@pulumi/aws": "catalog:",
+		"@pulumi/pulumi": "catalog:",
+		"@pulumi/tls": "catalog:",
+		"awilix": "catalog:"
 	},
 	"engines": {
 		"node": ">=22.18.0"

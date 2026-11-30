@@ -13,7 +13,7 @@
 		"depcheck": "bunx depcheck"
 	},
 	"peerDependencies": {
-		"typescript": "*",
-		"wrangler": "*"
+		"typescript": "catalog:",
+		"wrangler": "catalog:"
 	}
 }

@@ -15,7 +15,7 @@
 		"@pulumi/netbird": "file:sdks/netbird"
 	},
 	"peerDependencies": {
-		"@pulumi/pulumi": "*"
+		"@pulumi/pulumi": "catalog:"
 	},
 	"nx": {
 		"targets": {

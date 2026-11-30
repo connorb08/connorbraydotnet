@@ -14,10 +14,10 @@
 		"types": "workspace:*"
 	},
 	"peerDependencies": {
-		"@types/css-modules": "*",
-		"@types/react": "*",
-		"depcheck": "*",
-		"react": "*",
-		"typescript": "*"
+		"@types/css-modules": "catalog:",
+		"@types/react": "catalog:",
+		"depcheck": "catalog:",
+		"react": "catalog:",
+		"typescript": "catalog:"
 	}
 }

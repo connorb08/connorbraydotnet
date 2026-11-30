@@ -13,9 +13,9 @@
 		"deploy": "pulumi up"
 	},
 	"peerDependencies": {
-		"@pulumi/cloudflare": "*",
-		"@pulumi/pulumi": "*",
-		"awilix": "*"
+		"@pulumi/cloudflare": "catalog:",
+		"@pulumi/pulumi": "catalog:",
+		"awilix": "catalog:"
 	},
 	"engines": {
 		"node": ">=22.18.0"

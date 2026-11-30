@@ -13,8 +13,8 @@
 		"deploy": "pulumi up"
 	},
 	"peerDependencies": {
-		"@pulumi/pulumi": "*",
-		"@pulumi/vault": "*"
+		"@pulumi/pulumi": "catalog:",
+		"@pulumi/vault": "catalog:"
 	},
 	"engines": {
 		"node": ">=22.18.0"

@@ -9,7 +9,7 @@
 		"typecheck": "tsc -b"
 	},
 	"peerDependencies": {
-		"typescript": "*",
-		"zod": "*"
+		"typescript": "catalog:",
+		"zod": "catalog:"
 	}
 }

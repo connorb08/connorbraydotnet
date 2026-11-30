@@ -10,8 +10,8 @@
 		"deploy": "pulumi up"
 	},
 	"peerDependencies": {
-		"@pulumi/pulumi": "*",
-		"@pulumiverse/grafana": "*"
+		"@pulumi/pulumi": "catalog:",
+		"@pulumiverse/grafana": "catalog:"
 	},
 	"engines": {
 		"node": ">=22.18.0"
