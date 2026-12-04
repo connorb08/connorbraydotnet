@@ -1,25 +1,21 @@
 @use "abstracts/typography";
-@use "abstracts/colors";
 @use "base";
 
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=Rajdhani:wght@300;400;500;600;700&display=swap");
-
 :root {
-	@include typography.monospace;
-	color: colors.$primary;
-	background-color: colors.$surfaceDim;
-	font-display: swap;
+	@include typography.sans-serif;
+	color: var(--fg-body);
+	background-color: var(--bg-canvas);
+	/* No rubber-band bounce or pull-to-refresh past the ends of the page. */
+	overscroll-behavior: none;
 }
 
-html,
 body {
-	height: 100dvh;
-	width: 100vw;
-	overscroll-behavior-y: none;
+	overscroll-behavior: none;
 }
 
-:root * {
-	box-sizing: border-box;
+/* Pictures can't be dragged out of the page (Firefox is handled in root.tsx). */
+img {
+	-webkit-user-drag: none;
 }
 
 :root[data-theme-transition],
@@ -27,4 +23,67 @@ body {
 	transition-property: color, background-color, border-color, box-shadow;
 	transition-duration: 0.25s;
 	transition-timing-function: ease-in-out;
+}
+
+/*
+ * Page transitions: React's <ViewTransition> in the main layout tags the outgoing page
+ * "page-exit" and the incoming one "page-enter". Global (not in a CSS module) so the class
+ * names aren't renamed.
+ */
+::view-transition-old(.page-exit) {
+	animation: page-fade-out 120ms ease-out both;
+}
+
+::view-transition-new(.page-enter) {
+	animation: page-fade-in 180ms ease-out both;
+}
+
+@keyframes page-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes page-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/*
+ * Gallery header: only exists on one side of the transition, so `:only-child` tells entering
+ * (new only) from leaving (old only). It slides down into place, and back up on the way out.
+ */
+::view-transition-new(gallery-header):only-child {
+	animation: header-slide-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+::view-transition-old(gallery-header):only-child {
+	animation: header-slide-out 220ms ease-in both;
+}
+
+@keyframes header-slide-in {
+	from {
+		opacity: 0;
+		translate: 0 -28px;
+	}
+}
+
+@keyframes header-slide-out {
+	to {
+		opacity: 0;
+		translate: 0 -28px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-new(gallery-header):only-child,
+	::view-transition-old(gallery-header):only-child {
+		animation-duration: 1ms;
+	}
+
+	::view-transition-old(.page-exit),
+	::view-transition-new(.page-enter) {
+		animation-duration: 1ms;
+	}
 }

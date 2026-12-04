@@ -8,7 +8,11 @@
 	],
 	"compilerOptions": {
 		"tsBuildInfoFile": ".tsbuildinfo/tsconfig.cloudflare.tsbuildinfo",
-		"plugins": [{ "name": "typescript-plugin-css-modules" }],
+		"plugins": [
+			{
+				"name": "typescript-plugin-css-modules"
+			}
+		],
 		"paths": {
 			"~/styles": ["./src/styles/_index.scss"]
 		},
@@ -29,13 +33,25 @@
 			"path": "../../services/content-manager/tsconfig.app.json"
 		},
 		{
-			"path": "../../services/database/tsconfig.app.json"
-		},
-		{
 			"path": "../../services/db/tsconfig.app.json"
 		},
 		{
+			"path": "../../services/gallery/tsconfig.app.json"
+		},
+		{
+			"path": "../../packages/gallery/tsconfig.lib.json"
+		},
+		{
 			"path": "../../packages/schemas"
+		},
+		{
+			"path": "../../packages/clog/tsconfig.lib.json"
+		},
+		{
+			"path": "../../services/alerts/tsconfig.app.json"
+		},
+		{
+			"path": "../../packages/themes/tsconfig.lib.json"
 		}
 	]
 }

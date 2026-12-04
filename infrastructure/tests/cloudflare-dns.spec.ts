@@ -5,12 +5,16 @@ import { expect, test } from "bun:test";
 test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret token", async () => {
 	const records: Record<string, unknown>[] = [];
 	const tokens: Record<string, unknown>[] = [];
+	const buckets: Record<string, unknown>[] = [];
 	const lookups: { token: string; inputs: Record<string, unknown> }[] = [];
 	await runtime.setMocks(
 		{
 			newResource: (args) => {
 				if (args.type === "cloudflare:index/dnsRecord:DnsRecord") {
 					records.push(args.inputs);
+				}
+				if (args.type === "cloudflare:index/r2Bucket:R2Bucket") {
+					buckets.push(args.inputs);
 				}
 				if (args.type === "pulumi:pulumi:StackReference") {
 					expect(args.inputs.name).toBe("organization/Oracle/dev");
@@ -59,7 +63,14 @@ test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret t
 		"Cloudflare:oracleStack": "organization/Oracle/dev",
 	});
 	let tokenIsSecret = false;
+	const protectedBuckets: string[] = [];
 	await runtime.runInPulumiStack(async () => {
+		runtime.registerStackTransformation((args) => {
+			if (args.type === "cloudflare:index/r2Bucket:R2Bucket" && args.opts.protect) {
+				protectedBuckets.push(args.name);
+			}
+			return undefined;
+		});
 		const dns = await import("../cloud/cloudflare/index");
 		tokenIsSecret = await isSecret(dns.certManagerToken);
 		return {
@@ -70,6 +81,11 @@ test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret t
 	});
 	await runtime.disconnect();
 	expect(tokenIsSecret).toBe(true);
+	expect(buckets).toEqual([
+		{ accountId: "test-account", name: "gallery" },
+		{ accountId: "test-account", name: "gallery-preview" },
+	]);
+	expect(protectedBuckets).toEqual(["gallery", "gallery-preview"]);
 	expect(records).toHaveLength(3);
 	expect(records).toEqual(
 		expect.arrayContaining([

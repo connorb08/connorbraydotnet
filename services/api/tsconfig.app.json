@@ -20,6 +20,9 @@
 		},
 		{
 			"path": "../alerts/tsconfig.app.json"
+		},
+		{
+			"path": "../../packages/clog/tsconfig.lib.json"
 		}
 	]
 }

@@ -28,9 +28,6 @@ export default defineConfig({
 							configPath: "../../services/content-manager/wrangler.json",
 						},
 						{
-							configPath: "../../services/database/wrangler.json",
-						},
-						{
 							configPath: "../../services/db/wrangler.json",
 						},
 					]

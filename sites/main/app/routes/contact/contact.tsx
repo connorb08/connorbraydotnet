@@ -1,16 +1,13 @@
 import type { Route } from "../contact/+types/contact";
 import type React from "react";
-import { Button as UIButton } from "../../../components/ui/buttons/button";
+import { log } from "#app/log.server";
+import { PageHeader } from "../../../components/page-header";
+import { aboutMe } from "../../../data/about-me";
 import styles from "./contact.module.scss";
+import { Alert, Button, Field, Input, Textarea } from "components";
 import { useRef } from "react";
-import {
-	FieldError,
-	Form,
-	Input,
-	Label,
-	TextArea,
-	TextField,
-} from "react-aria-components";
+import { FaLinkedin } from "react-icons/fa";
+import { VscGithub, VscMail } from "react-icons/vsc";
 import { useNavigation, useSubmit } from "react-router";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -33,7 +30,6 @@ export async function action({ request }: Route.ActionArgs) {
 	const subject = field("subject");
 	const message = field("message");
 
-	// Validate required fields
 	const errors: Record<string, string> = {};
 
 	if (!name?.trim()) {
@@ -58,9 +54,7 @@ export async function action({ request }: Route.ActionArgs) {
 		return { success: false, errors };
 	}
 
-	// Here you would typically send the email or save to database
-	// For now, we'll just simulate success
-	console.log("Contact form submission:", { name, email, subject, message });
+	log.info("Contact form submission", { name, email, subject, message });
 
 	return {
 		success: true,
@@ -73,92 +67,115 @@ export default function Contact({ actionData }: Route.ComponentProps) {
 	const navigation = useNavigation();
 	const isSubmitting = navigation.state === "submitting";
 	const submit = useSubmit();
+
 	const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		void submit(e.currentTarget);
+		void submit(e.currentTarget, { method: "post" });
 		formRef.current?.reset();
 	};
 
+	const errors = actionData?.errors;
+
 	return (
 		<div className={styles.contact}>
-			<header className={styles.header}>
-				<h1>Get in Touch</h1>
-				<p>
-					Have a project in mind or just want to say hello? I'd love to hear from you.
-				</p>
-			</header>
+			<PageHeader
+				path="~/contact"
+				title="Get in touch"
+				description="Have a project in mind or just want to say hello? I'd love to hear from you."
+			/>
 
-			<Form
-				className={styles.form}
-				method="post"
-				validationErrors={actionData?.errors}
-				onSubmit={handleSubmit}
-				ref={formRef}
-			>
-				<div className={styles.formGrid}>
-					<TextField className={styles.field} name="name" isRequired>
-						<Label>Name</Label>
-						<Input placeholder="Your full name" />
-						<FieldError>
-							{({ validationDetails }) =>
-								validationDetails.valueMissing ? "Please enter a name." : ""
-							}
-						</FieldError>
-					</TextField>
+			<div className={styles.layout}>
+				<form className={styles.form} method="post" onSubmit={handleSubmit} ref={formRef}>
+					<div className={styles.formGrid}>
+						<Field label="Name" name="name" error={errors?.name}>
+							<Input name="name" placeholder="Your full name" required />
+						</Field>
 
-					<TextField className={styles.field} name="email" type="email" isRequired>
-						<Label>Email</Label>
-						<Input placeholder="your.email@example.com" />
-						<FieldError>
-							{({ validationDetails }) =>
-								validationDetails.valueMissing
-									? "Please enter an email."
-									: validationDetails.typeMismatch
-										? "Please enter a valid email address."
-										: ""
-							}
-						</FieldError>
-					</TextField>
-				</div>
+						<Field label="Email" name="email" error={errors?.email}>
+							<Input
+								name="email"
+								type="email"
+								placeholder="your.email@example.com"
+								required
+							/>
+						</Field>
+					</div>
 
-				<TextField className={styles.field} name="subject" isRequired>
-					<Label>Subject</Label>
-					<Input placeholder="What's this about?" />
-					<FieldError>
-						{({ validationDetails }) =>
-							validationDetails.valueMissing ? "Please enter a subject." : ""
-						}
-					</FieldError>
-				</TextField>
+					<Field label="Subject" name="subject" error={errors?.subject}>
+						<Input name="subject" placeholder="What's this about?" required />
+					</Field>
 
-				<TextField className={styles.field} name="message" isRequired>
-					<Label>Message</Label>
-					<TextArea
-						placeholder="Tell me about your project, question, or just say hello..."
-						rows={6}
-					/>
-					<FieldError>
-						{({ validationDetails }) =>
-							validationDetails.valueMissing ? "Please enter a message." : ""
-						}
-					</FieldError>
-				</TextField>
+					<Field label="Message" name="message" error={errors?.message}>
+						<Textarea
+							name="message"
+							placeholder="Tell me about your project, question, or just say hello..."
+							rows={6}
+							required
+						/>
+					</Field>
 
-				<div className={styles.submitSection}>
-					<UIButton
-						type="submit"
-						variant="normal"
-						color="primary"
-						isDisabled={isSubmitting}
-					>
-						{isSubmitting ? "Sending..." : "Send Message"}
-					</UIButton>
-				</div>
-			</Form>
+					<div className={styles.submitSection}>
+						<Button type="submit" variant="primary" loading={isSubmitting}>
+							{isSubmitting ? "Sending..." : "Send Message"}
+						</Button>
+					</div>
+				</form>
+
+				<ContactLinks />
+			</div>
 
 			{actionData?.success && (
-				<div className={`${styles.message} ${styles.success}`}>{actionData.message}</div>
+				<Alert variant="success" title="Message sent">
+					{actionData.message}
+				</Alert>
 			)}
 		</div>
+	);
+}
+
+function ContactLinks() {
+	return (
+		<aside className={styles.links}>
+			<h2 className={styles.links__title}>Elsewhere</h2>
+			<a className={styles.link} href={`mailto:${aboutMe.email}`}>
+				<span className={styles.link__icon}>
+					<VscMail aria-hidden />
+				</span>
+				<span className={styles.link__body}>
+					<span className={styles.link__label}>Email</span>
+					<span className={styles.link__value}>{aboutMe.email}</span>
+				</span>
+			</a>
+			<a
+				className={styles.link}
+				href={aboutMe.linkedin}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				<span className={styles.link__icon}>
+					<FaLinkedin aria-hidden />
+				</span>
+				<span className={styles.link__body}>
+					<span className={styles.link__label}>LinkedIn</span>
+					<span className={styles.link__value}>
+						in/{aboutMe.linkedin.split("/").pop()}
+					</span>
+				</span>
+			</a>
+			<a
+				className={styles.link}
+				href={aboutMe.github}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				<span className={styles.link__icon}>
+					<VscGithub aria-hidden />
+				</span>
+				<span className={styles.link__body}>
+					<span className={styles.link__label}>GitHub</span>
+					<span className={styles.link__value}>@{aboutMe.github.split("/").pop()}</span>
+				</span>
+			</a>
+		</aside>
 	);
 }

@@ -1,16 +1,7 @@
 import type { Route } from "./+types/cdn";
 import { cfContext } from "#app/context";
+import { forbiddenReferer } from "#app/referer";
 import { redirect } from "react-router";
-
-const allowedReferers = ["https://connorbray.net", "127.0.0.1"];
-function forbiddenReferer(request: Request): boolean {
-	const referer = request.headers.get("Referer");
-
-	if (referer && !allowedReferers.some((allowed) => referer.includes(allowed))) {
-		return true;
-	}
-	return false;
-}
 
 export function loader({ request, url, context }: Route.LoaderArgs) {
 	if (forbiddenReferer(request)) {

@@ -19,11 +19,38 @@
 			"binding": "BUCKET",
 			"bucket_name": "gallery",
 			"preview_bucket_name": "gallery-preview"
+		},
+		{
+			// Read-only use: the one-time import from content-manager's `gallery/` folder.
+			"binding": "LEGACY_CONTENT",
+			"bucket_name": "content",
+			"preview_bucket_name": "content-preview"
 		}
 	],
 	"images": {
 		"binding": "IMAGES"
 	},
+	// The gallery tables live in the shared database; `services/db` owns their migrations.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "prod",
+			"database_id": "8ba51a03-ade6-4911-8499-55de37c1f6ad"
+		}
+	],
+	// Error logs are emailed through the alerts worker (see src/log.ts).
+	"services": [
+		{
+			"binding": "ALERTS",
+			"service": "alerts"
+		},
+		{
+			// The db worker owns the migrations; it applies pending ones on first use.
+			"binding": "MIGRATIONS",
+			"service": "db",
+			"entrypoint": "Entrypoint"
+		}
+	],
 	"cache": {
 		"enabled": true
 	}

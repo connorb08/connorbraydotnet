@@ -1,6 +1,7 @@
 import type { Route } from "./+types";
-import type { LeadershipRole } from "./about/tabs/leadership";
+import type { LeadershipRole } from "./about";
 import type { Resume } from "schemas";
+import { log } from "#app/log";
 import { usePromise } from "#utils";
 import { aboutMe as aboutMeData } from "../../../data/about-me";
 import { About } from "./about";
@@ -183,6 +184,7 @@ export async function loader() {
 			id: 0,
 			name: "University of Maine Alumni Association",
 			position: "Board of Directors",
+			logo: "/images/alumni-maine.png",
 		},
 	];
 
@@ -225,7 +227,7 @@ export async function clientLoader({ request, serverLoader }: Route.ClientLoader
 	return { resumeData, leadershipRoles, aboutMe };
 }
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 
 type AboutLoaderData = Awaited<ReturnType<typeof loader>>;
 type CachedAboutData = Omit<AboutLoaderData, "resumeData"> & { resumeData: Resume };
@@ -269,7 +271,7 @@ function AboutRoute({ loaderData }: Route.ComponentProps) {
 	const { data, error, loading } = usePromise<Resume>(loaderData.resumeData, EmptyResume);
 
 	if (error) {
-		console.error("Error loading resume data:", error);
+		log.error("Couldn't load resume data", { error });
 	}
 
 	return (

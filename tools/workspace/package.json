@@ -19,6 +19,7 @@
 		"tslib": "catalog:"
 	},
 	"devDependencies": {
+		"vite": "catalog:",
 		"vitest": "catalog:"
 	},
 	"exclude": [

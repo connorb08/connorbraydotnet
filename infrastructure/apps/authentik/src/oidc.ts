@@ -1,30 +1,45 @@
-import type { ProviderFlows } from "./provider-flows";
-import type { Provider } from "@pulumi/authentik";
-import type { Input, Resource } from "@pulumi/pulumi";
+import type { OidcAppDefinition } from "../resources/config";
+import type { Cradle } from "./container";
+import type { Output } from "@pulumi/pulumi";
+import { positiveInteger } from "./ids";
 import {
 	Application,
 	getCertificateKeyPairOutput,
 	getPropertyMappingProviderScopeOutput,
 	ProviderOauth2,
 } from "@pulumi/authentik";
-import { output } from "@pulumi/pulumi";
+import { output, secret } from "@pulumi/pulumi";
+import { generateSecret } from "inf-shared/utils";
+
+/**
+ * An application library icon. The SVGs live in the content manager's seed
+ * (`services/content-manager/seed/icons/apps/`) and are served through the site's `/cdn/` route.
+ */
+export function appIcon(name: string): string {
+	return `https://connorbray.net/cdn/icons/apps/${name}.svg`;
+}
+
+export interface OidcApp {
+	application: Application;
+	clientId: Output<string>;
+	clientSecret: Output<string>;
+	issuer: Output<string>;
+}
 
 export function createOidcApplication(
-	slug: string,
-	args: {
-		name: string;
-		clientId: Input<string>;
-		clientSecret: Input<string>;
-		url: Input<string>;
-		/** Application library icon, served from connorbray.net/icons/apps/. */
-		icon: string;
-		redirectUris: Input<Input<Record<string, Input<string>>>[]>;
-	},
-	provider: Provider,
-	root: Resource,
-	flows: ProviderFlows,
-): Application {
+	app: OidcAppDefinition,
+	{
+		config,
+		provider,
+		root,
+		providerFlows,
+	}: Pick<Cradle, "config" | "provider" | "root" | "providerFlows">,
+): OidcApp {
 	const options = { provider, parent: root };
+	const clientSecret =
+		app.clientSecret === undefined
+			? generateSecret(`${app.slug}-oidc`, root)[2]
+			: secret(output(app.clientSecret));
 	const signingKey = getCertificateKeyPairOutput(
 		{ name: "authentik Self-signed Certificate" },
 		options,
@@ -37,41 +52,43 @@ export function createOidcApplication(
 			).id,
 	);
 	const oauth = new ProviderOauth2(
-		slug,
+		app.slug,
 		{
-			name: args.name,
-			clientId: args.clientId,
-			clientSecret: args.clientSecret,
+			name: app.name,
+			clientId: app.clientId,
+			clientSecret,
 			clientType: "confidential",
 			grantTypes: ["authorization_code", "refresh_token"],
-			authorizationFlow: flows.authorization,
-			invalidationFlow: flows.invalidation,
+			authorizationFlow: providerFlows.authorization,
+			invalidationFlow: providerFlows.invalidation,
 			signingKey: signingKey.id,
 			includeClaimsInIdToken: true,
 			propertyMappings: scopes,
-			allowedRedirectUris: output(args.redirectUris).apply((uris) =>
+			allowedRedirectUris: output(app.redirectUris).apply((uris) =>
 				uris.map((uri) => ({ redirect_uri_type: "authorization", ...uri })),
 			),
 		},
 		options,
 	);
-	return new Application(
-		slug,
+	const application = new Application(
+		app.slug,
 		{
-			name: args.name,
-			slug,
-			metaLaunchUrl: args.url,
-			metaIcon: `https://connorbray.net/icons/apps/${args.icon}.svg`,
-			protocolProvider: oauth.id.apply((id) => {
-				const value = Number(id);
-				if (!Number.isSafeInteger(value) || value <= 0) {
-					throw new Error(
-						`${args.name}: Authentik OAuth2 provider ID must be a positive integer.`,
-					);
-				}
-				return value;
-			}),
+			name: app.name,
+			slug: app.slug,
+			metaLaunchUrl: app.url,
+			metaIcon: appIcon(app.icon),
+			protocolProvider: oauth.id.apply(
+				positiveInteger(`${app.name}: Authentik OAuth2 provider ID`),
+			),
 		},
 		options,
 	);
+	return {
+		application,
+		clientId: output(app.clientId),
+		clientSecret,
+		issuer: output(config.apiEndpoint).apply(
+			(url) => `${url}/application/o/${app.slug}/`,
+		),
+	};
 }

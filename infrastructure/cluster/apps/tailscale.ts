@@ -25,7 +25,11 @@ export class ClusterTailscaleOperator extends ComponentResource {
 		const namespace = new core.v1.Namespace(
 			"tailscale",
 			{
-				metadata: { name: "tailscale" },
+				metadata: {
+					name: "tailscale",
+					// Proxy pods run a privileged sysctler and tailscale container.
+					labels: { "pod-security.kubernetes.io/enforce": "privileged" },
+				},
 			},
 			{ parent: this },
 		);

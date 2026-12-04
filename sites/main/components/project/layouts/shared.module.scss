@@ -1,0 +1,40 @@
+@use "~/styles" as *;
+
+.back {
+	@include row;
+	align-items: center;
+	gap: 6px;
+	align-self: flex-start;
+	margin-bottom: 28px;
+	font-size: 13px;
+	color: var(--fg-muted);
+
+	svg {
+		width: 14px;
+		height: 14px;
+		transition: transform var(--duration-fast);
+	}
+
+	&:hover {
+		color: var(--fg-default);
+
+		svg {
+			transform: translateX(-2px);
+		}
+	}
+}
+
+.links {
+	@include row;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+/* Shared section heading used by every project layout. */
+.sectionTitle {
+	margin: 0 0 18px;
+	font: 600 12px/1 var(--font-mono);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--fg-muted);
+}

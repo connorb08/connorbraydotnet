@@ -1,0 +1,190 @@
+@use "~/styles" as *;
+
+.page {
+	@include column;
+	gap: clamp(40px, 6vw, 64px);
+	width: 100%;
+}
+
+.hero {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: clamp(28px, 4vw, 56px);
+	align-items: center;
+
+	@media (min-width: breakpoint(lg)) {
+		grid-template-columns: 0.9fr 1.1fr;
+	}
+
+	&__text {
+		@include column;
+		gap: 14px;
+	}
+
+	&__eyebrow {
+		margin: 0;
+		font: 12.5px/1 var(--font-mono);
+		color: var(--fg-muted);
+	}
+
+	&__title {
+		margin: 0;
+		/* Serif-ish feel for the "document" project. */
+		font:
+			600 clamp(2rem, 4.5vw, 2.7rem) / 1.1 Georgia,
+			"Times New Roman",
+			serif;
+		letter-spacing: -0.01em;
+		color: var(--fg-default);
+	}
+
+	&__description {
+		margin: 0 0 10px;
+		line-height: 1.65;
+		color: var(--fg-secondary);
+	}
+
+	&__tilt {
+		color: var(--fg-muted);
+	}
+
+	/* A soft "desk" surface for the page to sit on. */
+	&__desk {
+		display: grid;
+		place-items: center;
+		gap: 16px;
+		padding: clamp(24px, 4vw, 40px);
+		border: 1px solid var(--border-subtle);
+		border-radius: 12px;
+		background: var(--bg-panel);
+	}
+}
+
+/*
+ * Tilted sheet holding the real, selectable résumé. No hover movement; on phones the gyroscope
+ * (use-device-tilt.ts) sets --tilt-x / --tilt-y / --tilt-light and it tips in 3D like paper,
+ * its shadow and sheen following the light.
+ */
+.paper {
+	--tilt-x: 0deg;
+	--tilt-y: 0deg;
+	--tilt-light: 0;
+	--tilt-shine: 0;
+
+	position: relative;
+	width: min(100%, 30rem);
+	overflow: hidden;
+	border-radius: 2px;
+	box-shadow:
+		0 1px 2px rgb(0 0 0 / 0.4),
+		calc(var(--tilt-light) * -14px) 18px 36px -16px rgb(0 0 0 / 0.7);
+	transform: perspective(1100px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+	/* Askew at rest; flat and level while the gyroscope drives it. */
+	rotate: -2deg;
+	transition: rotate 500ms var(--ease-out);
+	transform-style: preserve-3d;
+	will-change: transform;
+
+	&[data-tilting] {
+		rotate: 0deg;
+	}
+
+	/* Faint sheen sliding across the sheet as it tips toward the light. */
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			105deg,
+			transparent 30%,
+			rgb(255 255 255 / 0.35) 50%,
+			transparent 70%
+		);
+		background-size: 250% 100%;
+		background-position: calc(50% + var(--tilt-light) * 60%) 0;
+		opacity: calc(var(--tilt-shine) * 0.5);
+		mix-blend-mode: soft-light;
+		pointer-events: none;
+	}
+}
+
+.pairs {
+	@include column;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--border-subtle);
+	border-radius: 12px;
+	overflow: hidden;
+}
+
+.pair {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 20px;
+	padding: 18px 24px;
+	background: var(--bg-panel);
+
+	& + & {
+		border-top: 1px solid var(--border-subtle);
+	}
+
+	&__problem,
+	&__fix {
+		margin: 0;
+		line-height: 1.55;
+	}
+
+	&__problem {
+		color: var(--fg-secondary);
+	}
+
+	&__fix {
+		color: var(--fg-default);
+	}
+
+	&__arrow {
+		width: 16px;
+		height: 16px;
+		color: var(--fg-subtle);
+	}
+
+	@media (max-width: breakpoint(md)) {
+		grid-template-columns: 1fr;
+		gap: 6px;
+
+		&__arrow {
+			transform: rotate(90deg);
+		}
+	}
+}
+
+.checks {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+	gap: 14px 40px;
+	margin: 0;
+	padding: 0;
+
+	li {
+		@include row;
+		align-items: flex-start;
+		gap: 12px;
+		line-height: 1.6;
+		color: var(--fg-body);
+	}
+
+	svg {
+		flex: none;
+		width: 16px;
+		height: 16px;
+		margin-top: 0.25em;
+		color: var(--success-fg);
+	}
+}
+
+.stack {
+	margin: 0;
+	font: 13px/1.8 var(--font-mono);
+	color: var(--fg-secondary);
+}

@@ -95,6 +95,10 @@
 	--accent-fg: var(--palette-blue); /* accent-colored text on dark bg (5.3:1) */
 	--accent-subtle: color-mix(in oklab, var(--palette-blue) 16%, var(--bg-canvas));
 	--accent-border: color-mix(in oklab, var(--palette-blue) 45%, var(--bg-canvas));
+	/* Second, warmer accent for a standout action next to a primary one. */
+	--accent-alt: var(--palette-yellow);
+	--accent-alt-hover: color-mix(in oklab, var(--palette-yellow) 85%, white);
+	--accent-alt-active: color-mix(in oklab, var(--palette-yellow) 85%, black);
 
 	--link: var(--palette-sky);
 	--link-hover: color-mix(in oklab, var(--palette-sky) 80%, white);

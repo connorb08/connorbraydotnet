@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Connor Bray</title>
+  <rect width="64" height="64" rx="14" fill="#13161b"/>
+  <g fill="none" stroke="#e6e8ec" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 22A12 12 0 1 0 27 42"/>
+    <path d="M37 18H44A7 7 0 0 1 44 32H37M37 32H45A7 7 0 0 1 45 46H37V18"/>
+  </g>
+  <g stroke="#13161b" stroke-width="2.5">
+    <circle cx="27" cy="22" r="4" fill="#528bff"/>
+    <circle cx="27" cy="42" r="4" fill="#528bff"/>
+    <circle cx="37" cy="18" r="4" fill="#32b8c9"/>
+    <circle cx="37" cy="46" r="4" fill="#da61fe"/>
+  </g>
+</svg>

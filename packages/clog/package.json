@@ -16,10 +16,11 @@
 		"test:coverage": "vp test run --coverage"
 	},
 	"devDependencies": {
+		"vite": "catalog:",
 		"vite-plus": "catalog:",
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"vitest": "catalog:"
+		"vitest": "5.1.2"
 	}
 }

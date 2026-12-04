@@ -2,176 +2,120 @@
 
 .contact {
 	@include column;
-	justify-content: center;
+	gap: 20px;
 	width: 100%;
-	margin: 0 auto;
-	padding: 2rem 1rem;
-	height: 100%;
-	// min-height: 100vh;
-	gap: 3rem;
 }
 
-.header {
-	text-align: center;
+.layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+	gap: 16px;
+	align-items: start;
 
-	h1 {
-		@include sans-serif;
-		font-size: clamp(2rem, 5vw, 3rem);
-		font-weight: 700;
-		color: $primary;
-		margin-bottom: 1rem;
-	}
-
-	p {
-		@include monospace;
-		font-size: clamp(1rem, 2.5vw, 1.125rem);
-		color: $onSurfaceVariant;
-		line-height: 1.6;
-		margin: 0 auto;
-		max-width: min(600px, 100%);
-		flex-shrink: 0;
-	}
-}
-
-.infoItem {
-	margin-bottom: 1.5rem;
-
-	&:last-child {
-		margin-bottom: 0;
-	}
-
-	h3 {
-		@include monospace;
-		font-weight: 600;
-		color: $onSurface;
-		margin-bottom: 0.5rem;
-	}
-
-	p {
-		@include sans-serif;
-		color: $onSurfaceVariant;
-		line-height: 1.5;
-
-		a {
-			color: $primary;
-			text-decoration: none;
-
-			&:hover {
-				text-decoration: underline;
-			}
-		}
+	@media (max-width: breakpoint(lg)) {
+		grid-template-columns: 1fr;
 	}
 }
 
 .form {
-	@include surfaceContainer;
-	@include rounded("lg");
-	padding: 2rem;
-	@include border;
 	@include column;
-	gap: 1.5rem;
+	gap: 18px;
 	width: 100%;
+	padding: clamp(18px, 3vw, 28px);
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius-dialog, 8px);
+	background: var(--bg-panel);
 }
 
 .formGrid {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	gap: 1rem;
+	gap: 16px;
 
 	@media (max-width: 480px) {
 		grid-template-columns: 1fr;
 	}
 }
 
-.field {
-	@include column;
-	gap: 0.5rem;
-
-	label {
-		@include monospace;
-		font-weight: 600;
-		color: $onSurface;
-	}
-
-	input,
-	textarea {
-		@include monospace;
-		padding: 0.75rem 1rem;
-		@include border(2px, $outline);
-		@include rounded("md");
-		background-color: $surface;
-		color: $onSurface;
-		transition:
-			border-color 0.2s ease,
-			background-color 0.2s ease;
-
-		&::placeholder {
-			color: $onSurfaceVariant;
-		}
-
-		&:focus {
-			outline: none;
-			border-color: $primary;
-			background-color: $surfaceContainerHighest;
-		}
-
-		&:hover:not(:focus) {
-			border-color: $onSurface;
-		}
-
-		&[aria-invalid="true"] {
-			border-color: $error;
-		}
-	}
-
-	textarea {
-		resize: vertical;
-		min-height: 120px;
-	}
-
-	[data-react-aria-errormessage] {
-		@include monospace;
-		font-size: 0.875rem;
-		color: $error;
-		margin-top: 0.25rem;
-	}
-}
-
 .submitSection {
 	@include row;
 	justify-content: flex-end;
-	margin-top: 1rem;
-
-	button {
-		width: fit-content;
-		padding: 0 1rem;
-	}
 
 	@media (max-width: 480px) {
-		justify-content: stretch;
-
 		button {
 			width: 100%;
 		}
 	}
 }
 
-// Success/error message styling (if you want to add flash messages later)
-.message {
-	padding: 1rem 1.5rem;
-	@include rounded("md");
-	margin-bottom: 1rem;
-	@include monospace;
+.links {
+	@include column;
+	gap: 8px;
 
-	&.success {
-		background-color: rgba($tertiary, 0.1);
-		color: $tertiary;
-		@include border(1px, rgba($tertiary, 0.3));
+	&__title {
+		margin: 0 0 4px;
+		font: 600 12px/1 var(--font-mono);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--fg-muted);
+	}
+}
+
+.link {
+	@include row;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 14px;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius-dialog, 8px);
+	background: var(--bg-panel);
+	color: var(--fg-body);
+	transition:
+		background-color var(--duration-fast),
+		border-color var(--duration-fast);
+
+	&:hover {
+		color: var(--fg-body);
+		background: var(--bg-raised);
+		border-color: var(--border-default);
+
+		.link__value {
+			color: var(--link);
+		}
 	}
 
-	&.error {
-		background-color: rgba($error, 0.1);
-		color: $error;
-		@include border(1px, rgba($error, 0.3));
+	&__icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 32px;
+		height: 32px;
+		color: var(--fg-muted);
+
+		svg {
+			width: 17px;
+			height: 17px;
+		}
+	}
+
+	&__body {
+		@include column;
+		gap: 3px;
+		min-width: 0;
+	}
+
+	&__label {
+		font-weight: 600;
+		font-size: 0.9rem;
+		color: var(--fg-default);
+	}
+
+	&__value {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font: 12px/1.3 var(--font-mono);
+		color: var(--fg-secondary);
+		transition: color var(--duration-fast);
 	}
 }

@@ -27,12 +27,17 @@
 		{
 			"binding": "CONTENT_MANAGER",
 			"service": "content-manager",
-			"entrypoint": "MainEntrypoint"
+			"entrypoint": "Entrypoint"
 		},
 		{
-			"binding": "DATABASE",
-			"service": "database",
-			"entrypoint": "Entrypoint"
+			"binding": "GALLERY",
+			"service": "gallery",
+			"entrypoint": "PublicGallery"
+		},
+		{
+			// Server errors are emailed through the alerts worker (see app/log.ts).
+			"binding": "ALERTS",
+			"service": "alerts"
 		},
 		{
 			"binding": "DB",
@@ -51,12 +56,16 @@
 				{
 					"binding": "CONTENT_MANAGER",
 					"service": "content-manager",
-					"entrypoint": "MainEntrypoint"
+					"entrypoint": "Entrypoint"
 				},
 				{
-					"binding": "DATABASE",
-					"service": "database",
-					"entrypoint": "Entrypoint"
+					"binding": "GALLERY",
+					"service": "gallery",
+					"entrypoint": "PublicGallery"
+				},
+				{
+					"binding": "ALERTS",
+					"service": "alerts"
 				},
 				{
 					"binding": "DB",

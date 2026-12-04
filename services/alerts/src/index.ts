@@ -1,37 +1,92 @@
+import { log } from "./log";
 import { WorkerEntrypoint } from "cloudflare:workers";
+
+/** What `alert` and `alertEvent` return over RPC. They never throw. */
+export type AlertResult = { ok: true; messageId: string } | { ok: false; error: string };
+
+export type AlertLevel =
+	| "Critical"
+	| "Error"
+	| "Warning"
+	| "Information"
+	| "Debug"
+	| "Trace";
+
+/** A structured alert, formatted into a readable email. */
+export type AlertEvent = {
+	level: AlertLevel;
+	message: string;
+	/** The service or site raising it. */
+	source?: string;
+	/** ISO 8601; defaults to now. */
+	time?: string;
+	error?: { name: string; message: string; stack?: string };
+	fields?: Record<string, unknown>;
+};
+
+/** Email subjects are kept to one readable line. */
+const MAX_SUBJECT = 200;
+/** Generous for a stack trace and fields; keeps a runaway payload out of the inbox. */
+const MAX_BODY = 50_000;
+
+function clip(text: string, max: number): string {
+	return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/** Formats an event as `[source] LEVEL: message` plus a plain-text body. */
+export function formatEvent(event: AlertEvent): { subject: string; message: string } {
+	const subject = `${event.source ? `[${event.source}] ` : ""}${event.level.toUpperCase()}: ${event.message}`;
+	const lines = [
+		`Level: ${event.level}`,
+		event.source ? `Source: ${event.source}` : undefined,
+		`Time: ${event.time ?? new Date().toISOString()}`,
+		"",
+		event.message,
+		event.error ? `\n${event.error.name}: ${event.error.message}` : undefined,
+		event.error?.stack ? `\n${event.error.stack}` : undefined,
+		event.fields && Object.keys(event.fields).length > 0
+			? `\nFields:\n${JSON.stringify(event.fields, null, 2)}`
+			: undefined,
+	];
+	return {
+		subject,
+		message: lines.filter((line) => line !== undefined).join("\n"),
+	};
+}
 
 export default class Entrypoint extends WorkerEntrypoint<Env> {
 	public override async fetch(_request: Request): Promise<Response> {
-		const body = JSON.stringify({
-			status: "healthy",
-		});
-
-		return new Response(body, {
-			status: 200,
-			headers: {
-				"Content-Type": "application/json",
-			},
-		});
+		return Response.json({ status: "healthy" });
 	}
 
-	async alert(subject: string, message: string): Promise<Response> {
+	/** Emails `subject` and `message` to the configured recipients. */
+	async alert(subject: string, message: string): Promise<AlertResult> {
 		try {
-			const [from, recipients] = [this.env.EMAIL_FROM, this.env.EMAIL_RECIPIENTS];
-			const to = recipients.split(",").map((recipient) => recipient.trim());
-
-			const msg = {
-				to,
-				from,
-				subject,
-				text: message,
-			} as EmailMessageBuilder;
-
-			const response = await this.env.EMAIL.send(msg);
-
-			return new Response(`Email sent: ${response.messageId}`);
+			const recipients = this.env.EMAIL_RECIPIENTS.split(",")
+				.map((recipient) => recipient.trim())
+				.filter(Boolean);
+			if (recipients.length === 0) {
+				return { ok: false, error: "No alert recipients configured." };
+			}
+			const response = await this.env.EMAIL.send({
+				to: recipients,
+				from: this.env.EMAIL_FROM,
+				subject: clip(
+					subject.replaceAll(/\s+/g, " ").trim() || "(no subject)",
+					MAX_SUBJECT,
+				),
+				text: clip(message, MAX_BODY),
+			} as EmailMessageBuilder);
+			return { ok: true, messageId: response.messageId };
 		} catch (error) {
-			console.error("Error processing request:", error);
-			return new Response("Internal Server Error", { status: 500 });
+			log.error("Couldn't send alert email", { subject, error });
+			return { ok: false, error: error instanceof Error ? error.message : String(error) };
 		}
+	}
+
+	/** Emails a structured event, formatted with `formatEvent`. */
+	async alertEvent(event: AlertEvent): Promise<AlertResult> {
+		const { subject, message } = formatEvent(event);
+		return this.alert(subject, message);
 	}
 }

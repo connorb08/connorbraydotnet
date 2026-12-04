@@ -24,5 +24,10 @@
 		},
 		"esModuleInterop": true,
 		"resolveJsonModule": true
-	}
+	},
+	"references": [
+		{
+			"path": "../../packages/clog/tsconfig.lib.json"
+		}
+	]
 }

@@ -28,11 +28,11 @@
 }
 
 $_border-radii: (
-	sm: 4px,
-	md: 8px,
-	lg: 16px,
-	xl: 32px,
-	2xl: 48px,
+	sm: var(--radius-control, 2px),
+	md: var(--radius-surface, 6px),
+	lg: var(--radius-dialog, 8px),
+	xl: var(--radius-dialog, 8px),
+	2xl: var(--radius-dialog, 8px),
 );
 
 @mixin rounded($size: "md") {

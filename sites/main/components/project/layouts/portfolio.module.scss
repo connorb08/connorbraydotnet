@@ -1,0 +1,158 @@
+@use "~/styles" as *;
+
+.page {
+	@include column;
+	gap: clamp(40px, 6vw, 64px);
+	width: 100%;
+}
+
+.hero {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: clamp(28px, 4vw, 48px);
+	align-items: center;
+
+	@media (min-width: breakpoint(lg)) {
+		grid-template-columns: 1fr 1.05fr;
+	}
+
+	&__text {
+		@include column;
+		gap: 14px;
+	}
+
+	&__eyebrow {
+		margin: 0;
+		font: 12.5px/1 var(--font-mono);
+		color: var(--syntax-comment);
+
+		&::before {
+			content: "// ";
+		}
+	}
+
+	&__title {
+		margin: 0;
+		font: 600 clamp(2rem, 4.5vw, 2.7rem) / 1.1 var(--font-display);
+		letter-spacing: -0.025em;
+		color: var(--fg-default);
+	}
+
+	&__description {
+		margin: 0 0 10px;
+		line-height: 1.65;
+		color: var(--fg-secondary);
+	}
+}
+
+/* Faux editor pane holding a real code excerpt. */
+.editor {
+	margin: 0;
+	overflow: hidden;
+	border: 1px solid var(--border-subtle);
+	border-radius: 12px;
+	background: var(--bg-panel);
+	box-shadow: 0 20px 40px -28px rgb(0 0 0 / 0.8);
+
+	&__tab {
+		display: inline-block;
+		padding: 10px 16px;
+		border-right: 1px solid var(--border-subtle);
+		border-bottom: 1px solid var(--bg-canvas);
+		background: var(--bg-canvas);
+		font: 12px/1 var(--font-mono);
+		color: var(--fg-secondary);
+	}
+}
+
+.code {
+	margin: 0;
+	padding: 20px 22px 24px;
+	overflow-x: auto;
+	border-top: 1px solid var(--border-subtle);
+	margin-top: -1px;
+	background: var(--bg-canvas);
+	font: 12.5px/1.75 var(--font-mono);
+	color: var(--syntax-punctuation);
+}
+
+.k {
+	color: var(--syntax-keyword);
+}
+.f {
+	color: var(--syntax-function);
+}
+.s {
+	color: var(--syntax-string);
+}
+.t {
+	color: var(--syntax-type);
+}
+
+.pipeline {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: 0;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--border-subtle);
+	border-radius: 12px;
+	overflow: hidden;
+	counter-reset: step;
+
+	&__step {
+		@include column;
+		gap: 8px;
+		padding: 22px 24px;
+		background: var(--bg-panel);
+		counter-increment: step;
+
+		& + & {
+			border-left: 1px solid var(--border-subtle);
+		}
+	}
+
+	&__name {
+		font: 600 14px/1 var(--font-mono);
+		color: var(--fg-default);
+
+		&::before {
+			content: "0" counter(step) "  ";
+			color: var(--fg-subtle);
+			font-weight: 400;
+		}
+	}
+
+	&__detail {
+		font-size: 0.9rem;
+		color: var(--fg-secondary);
+	}
+}
+
+.features {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+	gap: 0 40px;
+	margin: 0;
+	padding: 0;
+}
+
+.feature {
+	display: grid;
+	grid-template-columns: 2.25rem 1fr;
+	padding: 16px 0;
+	border-top: 1px solid var(--border-subtle);
+	line-height: 1.6;
+	color: var(--fg-body);
+
+	&__num {
+		font: 12px/1.6rem var(--font-mono);
+		color: var(--syntax-number);
+	}
+}
+
+.stack {
+	margin: 0;
+	font: 13px/1.8 var(--font-mono);
+	color: var(--fg-secondary);
+}

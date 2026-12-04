@@ -1,0 +1,120 @@
+.layout {
+	display: grid;
+	grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
+	gap: clamp(16px, 3vw, 32px);
+	align-items: start;
+
+	@media (max-width: 900px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* The photo on the viewer's dark backdrop, like the public lightbox. */
+.stage {
+	position: sticky;
+	top: 72px;
+	display: grid;
+	place-items: center;
+	margin: 0;
+	padding: clamp(12px, 2vw, 24px);
+	border-radius: var(--radius-dialog);
+	background: rgb(6 7 9 / 0.94);
+
+	@media (max-width: 900px) {
+		position: static;
+	}
+}
+
+.image {
+	display: block;
+	max-width: 100%;
+	max-height: calc(100dvh - 160px);
+	width: auto;
+	height: auto;
+	border-radius: 4px;
+	object-fit: contain;
+}
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	padding: 20px;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius-dialog);
+	background: var(--bg-raised);
+}
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.legend {
+	width: 100%;
+	margin-bottom: 6px;
+	color: var(--fg-secondary);
+	font: 500 13px/1 var(--font-ui);
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.saved {
+	color: var(--success-fg);
+	font-size: 13px;
+}
+
+.heading {
+	margin: 0 0 8px;
+	color: var(--fg-muted);
+	font: 500 12px/1 var(--font-mono);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.exif dl {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding-top: 16px;
+	border-top: 1px solid var(--border-subtle);
+}
+
+.exif {
+	padding-top: 0;
+}
+
+.row {
+	display: grid;
+	grid-template-columns: 7.5em 1fr;
+	gap: 8px;
+	font-size: 13px;
+
+	& dt {
+		color: var(--fg-muted);
+	}
+
+	& dd {
+		margin: 0;
+		color: var(--fg-default);
+		font: 12px/1.6 var(--font-mono);
+	}
+}
+
+.delete {
+	align-self: flex-start;
+}

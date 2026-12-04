@@ -8,5 +8,10 @@
 		"allowJs": true,
 		"allowSyntheticDefaultImports": true,
 		"erasableSyntaxOnly": false
-	}
+	},
+	"references": [
+		{
+			"path": "../../packages/clog/tsconfig.lib.json"
+		}
+	]
 }

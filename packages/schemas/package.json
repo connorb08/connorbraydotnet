@@ -4,6 +4,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./resume": "./src/resume/index.ts",
+		"./resume/data": "./src/resume/data.ts",
 		"./resume/test-data": "./src/resume/test-data.ts"
 	},
 	"scripts": {

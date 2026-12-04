@@ -1,0 +1,14 @@
+{
+	"extends": "./tsconfig.json",
+	"include": ["tests/**/*.spec.ts"],
+	"compilerOptions": {
+		"tsBuildInfoFile": ".tsbuildinfo/tsconfig.tests.tsbuildinfo",
+		"lib": ["ESNext"],
+		"types": ["bun"]
+	},
+	"references": [
+		{
+			"path": "./tsconfig.app.json"
+		}
+	]
+}

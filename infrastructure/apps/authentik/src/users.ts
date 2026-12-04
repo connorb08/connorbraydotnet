@@ -1,31 +1,10 @@
 import type { Cradle } from "./container";
+import { users as definitions } from "../resources/users";
 import { User } from "@pulumi/authentik";
-import { ComponentResource, type Unwrap } from "@pulumi/pulumi";
+import { ComponentResource } from "@pulumi/pulumi";
 import { asFunction } from "awilix";
 
-/**
- * Users
- */
-const userList: UserList[] = [
-	[
-		{
-			username: "connor.bray",
-			email: "connor@connorbray.net",
-			name: "Connor",
-		},
-	],
-	[
-		{
-			username: "ryan.bray",
-			name: "Ryan",
-		},
-	],
-];
-
-/**
- * Creates users based on the predefined user list.
- */
-
+/** The people in `resources/users.ts`, grouped under one component. */
 export const users = asFunction(({ root: parent, provider }: Cradle) => {
 	const root = new ComponentResource(
 		"connor-bray:infrastructure:cluster:apps:authentik:Users",
@@ -33,22 +12,8 @@ export const users = asFunction(({ root: parent, provider }: Cradle) => {
 		{},
 		{ provider, parent },
 	);
-
-	const createdUsers: User[] = [];
-	for (const user of userList) {
-		createdUsers.push(
-			new User(user[0].username, user[0], {
-				...user[1],
-				provider,
-				parent: root,
-			}),
-		);
-	}
-	return createdUsers;
+	return definitions.map(
+		({ username, name, email }) =>
+			new User(username, { username, name, email }, { provider, parent: root }),
+	);
 }).singleton();
-
-/**
- * Types
- */
-type DropFirst<T extends any[]> = T extends [any, ...infer Rest] ? Rest : never;
-type UserList = DropFirst<Unwrap<ConstructorParameters<typeof User>>>;

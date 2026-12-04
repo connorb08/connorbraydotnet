@@ -1,7 +1,8 @@
+import { log } from "./log";
 import { calculateWidth, getImages, getOutputType, isImage, Quality } from "./utils";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
-export default class Entrypoint extends WorkerEntrypoint<Env> {
+export class Entrypoint extends WorkerEntrypoint<Env> {
 	/**
 	 * Default HTTP Handler
 	 */
@@ -33,6 +34,33 @@ export default class Entrypoint extends WorkerEntrypoint<Env> {
 			// Get content type of the object
 			const contentType = object.httpMetadata?.contentType || "application/octet-stream";
 
+			// `?size=original` serves the stored bytes untouched. Re-encoding with the Images
+			// binding strips C2PA Content Credentials, so this is the source Cloudflare's
+			// resizer (`/cdn-cgi/image`) should use when credentials need to survive.
+			if (size === "original") {
+				return new Response(object.body, {
+					headers: {
+						"Content-Type": contentType,
+						ETag: object.httpEtag,
+						"Cache-Control": "public, max-age=86400",
+					},
+				});
+			}
+
+			// Vector images are served as stored: the Images binding would rasterize them.
+			if (contentType.startsWith("image/svg+xml")) {
+				return new Response(object.body, {
+					headers: {
+						"Content-Type": contentType,
+						ETag: object.httpEtag,
+						"Cache-Control": "public, max-age=86400",
+						// Opened directly, an SVG is a document; never let it run script.
+						"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+						"X-Content-Type-Options": "nosniff",
+					},
+				});
+			}
+
 			if (isImage(contentType)) {
 				const transformer = this.env.IMAGES.input(object.body);
 				transformer.transform({
@@ -53,8 +81,10 @@ export default class Entrypoint extends WorkerEntrypoint<Env> {
 				},
 			});
 		} catch (error) {
-			console.error("Error processing request:", error);
+			log.error("Request failed", { error });
 			return new Response("Internal Server Error", { status: 500 });
 		}
 	}
 }
+
+export default Entrypoint;

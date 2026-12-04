@@ -33,7 +33,7 @@ beforeAll(async () => {
 					state.groupId = `${args.name}-group`;
 				}
 				if (args.type === "authentik:index/user:User") {
-					state.userId = args.name === "connor.bray" ? "7" : "8";
+					state.userId = { "connor.bray": "7", ryan: "8" }[args.name] ?? "9";
 				}
 				if (args.type === "random:index/randomBytes:RandomBytes") {
 					state.base64 = "test-netbird-secret";
@@ -42,7 +42,9 @@ beforeAll(async () => {
 					id:
 						args.type === "authentik:index/providerOauth2:ProviderOauth2"
 							? "42"
-							: args.name,
+							: args.type === "authentik:index/providerLdap:ProviderLdap"
+								? "43"
+								: args.name,
 					state,
 				};
 			},
@@ -68,6 +70,12 @@ beforeAll(async () => {
 				) {
 					return { ...args.inputs, id: `${args.inputs.name}-id` };
 				}
+				if (
+					args.token ===
+					"authentik:index/getServiceConnectionKubernetes:getServiceConnectionKubernetes"
+				) {
+					return { ...args.inputs, id: "local-kubernetes" };
+				}
 				throw new Error(`Unexpected Authentik lookup: ${args.token}`);
 			},
 		},
@@ -79,6 +87,7 @@ beforeAll(async () => {
 		{
 			"app:authentikApiKey": "test-api-key",
 			"app:vaultUrl": "https://vault.example-tailnet.ts.net/",
+			"app:jellyfinUrl": "https://jellyfin.example-tailnet.ts.net/",
 		},
 		["app:authentikApiKey"],
 	);
@@ -90,15 +99,20 @@ beforeAll(async () => {
 			});
 			await import("../apps/authentik/index");
 			const { container } = await import("../apps/authentik/src/container");
-			expect(await isSecret(container.cradle.netbird.clientSecret)).toBe(true);
-			expect(await isSecret(container.cradle.vault.clientSecret)).toBe(true);
+			const { apps } = container.cradle;
+			expect(await isSecret(apps.oidc("netbird").clientSecret)).toBe(true);
+			expect(await isSecret(apps.oidc("vault").clientSecret)).toBe(true);
+			expect(await isSecret(apps.oidc("vikunja").clientSecret)).toBe(true);
+			expect(await isSecret(apps.ldap("jellyfin").bindPassword)).toBe(true);
 			const component = registrations.find(
 				(args) => args.type === "connor-bray:infrastructure:cluster:apps:authentik:Users",
 			);
 			expect(component).toBeDefined();
 			expect(component?.opts.parent).toBe(container.cradle.root);
+			// The Jellyfin LDAP service account belongs to its application, not the people list.
 			for (const user of registrations.filter(
-				(args) => args.type === "authentik:index/user:User",
+				(args) =>
+					args.type === "authentik:index/user:User" && args.name !== "jellyfin-ldap",
 			)) {
 				expect(user.opts.parent).toBe(component?.resource);
 				expect(user.opts.provider).toBe(container.cradle.provider);
@@ -121,7 +135,7 @@ test("Authentik users use the explicit provider configured from application secr
 	const users = resources.filter(
 		(resource) => resource.type === "authentik:index/user:User",
 	);
-	expect(users).toHaveLength(2);
+	expect(users).toHaveLength(3);
 	for (const user of users) {
 		expect(user.provider).toContain("::provider::");
 	}
@@ -160,11 +174,13 @@ test("Vault uses a confidential OIDC application with UI and CLI callbacks, limi
 	).toMatchObject({
 		slug: "vault",
 		metaLaunchUrl: "https://vault.example-tailnet.ts.net",
-		metaIcon: "https://connorbray.net/icons/apps/vault.svg",
+		metaIcon: "https://connorbray.net/cdn/icons/apps/vault.svg",
 		protocolProvider: 42,
 	});
 	const groups = resources.filter(
-		(resource) => resource.type === "authentik:index/group:Group",
+		(resource) =>
+			resource.type === "authentik:index/group:Group" &&
+			resource.name.startsWith("vault-"),
 	);
 	expect(groups.map((group) => group.inputs)).toEqual([
 		{ name: "Vault Users", users: [7] },
@@ -199,7 +215,8 @@ test("the Connor Bray brand serves the Authentik hostname with a dark theme and 
 
 test("the brand signs in through a titled copy of the default authentication flow", () => {
 	const flow = resources.find(
-		(resource) => resource.type === "authentik:index/flow:Flow",
+		(resource) =>
+			resource.type === "authentik:index/flow:Flow" && resource.name === "sign-in",
 	);
 	expect(flow?.inputs).toMatchObject({
 		slug: "sign-in",
@@ -342,4 +359,114 @@ test("Vikunja registers the exact Authentik OIDC callback with explicit provider
 				resource.name === "vikunja",
 		)?.inputs,
 	).toMatchObject({ slug: "vikunja", protocolProvider: 42 });
+});
+
+test("Jellyfin signs in over LDAP through a tailnet outpost, limited to the Jellyfin Users group", () => {
+	const find = (type: string, name: string) =>
+		resources.find((resource) => resource.type === type && resource.name === name);
+	expect(
+		find("authentik:index/providerLdap:ProviderLdap", "jellyfin")?.inputs,
+	).toMatchObject({
+		baseDn: "dc=connorbray,dc=net",
+		bindFlow: "ldap-bind-uuid",
+		unbindFlow: "default-invalidation-flow-uuid",
+		mfaSupport: false,
+	});
+	const bindStages = resources
+		.filter(
+			(resource) =>
+				resource.type === "authentik:index/flowStageBinding:FlowStageBinding" &&
+				resource.name.startsWith("ldap-bind-"),
+		)
+		.map((resource) => [
+			resource.inputs.target,
+			resource.inputs.order,
+			resource.inputs.stage,
+		]);
+	expect(bindStages).toEqual([
+		["ldap-bind-uuid", 10, "default-authentication-identification-id"],
+		["ldap-bind-uuid", 20, "default-authentication-password-id"],
+		["ldap-bind-uuid", 100, "default-authentication-login-id"],
+	]);
+	expect(
+		find("authentik:index/application:Application", "jellyfin")?.inputs,
+	).toMatchObject({
+		slug: "jellyfin",
+		protocolProvider: 43,
+		metaLaunchUrl: "https://jellyfin.example-tailnet.ts.net",
+		metaIcon: "https://connorbray.net/cdn/icons/apps/jellyfin.svg",
+	});
+	expect(find("authentik:index/group:Group", "jellyfin-users")?.inputs.users).toEqual([
+		7, 8,
+	]);
+	expect(find("authentik:index/group:Group", "jellyfin-admins")?.inputs.users).toEqual([
+		7,
+	]);
+	expect(find("authentik:index/user:User", "jellyfin-ldap")?.inputs).toMatchObject({
+		username: "jellyfin-ldap",
+		type: "service_account",
+		roles: ["jellyfin-ldap-search"],
+	});
+	expect(
+		find("authentik:index/rbacPermissionRole:RbacPermissionRole", "jellyfin-ldap-search")
+			?.inputs,
+	).toMatchObject({
+		role: "jellyfin-ldap-search",
+		objectId: "43",
+		permission: "authentik_providers_ldap.search_full_directory",
+	});
+	expect(
+		find("authentik:index/policyBinding:PolicyBinding", "jellyfin-users")?.inputs,
+	).toEqual({
+		target: "jellyfin-uuid",
+		group: "jellyfin-users-group",
+		order: 0,
+	});
+	expect(
+		find("authentik:index/policyBinding:PolicyBinding", "jellyfin-ldap-bind")?.inputs,
+	).toEqual({ target: "jellyfin-uuid", user: 9, order: 1 });
+	const outpost = find("authentik:index/outpost:Outpost", "jellyfin-ldap");
+	expect(outpost?.inputs).toMatchObject({
+		type: "ldap",
+		protocolProviders: [43],
+		serviceConnection: "local-kubernetes",
+	});
+	const outpostConfig = JSON.parse(String(outpost?.inputs.config));
+	expect(outpostConfig.kubernetes_service_type).toBe("LoadBalancer");
+	expect(outpostConfig.kubernetes_json_patches.service).toContainEqual({
+		op: "add",
+		path: "/spec/loadBalancerClass",
+		value: "tailscale",
+	});
+});
+
+test("every app is limited to the people resources/users.ts assigns it to", () => {
+	const groups = Object.fromEntries(
+		resources
+			.filter((resource) => resource.type === "authentik:index/group:Group")
+			.map((resource) => [resource.inputs.name, resource.inputs.users]),
+	);
+	expect(groups).toEqual({
+		"NetBird Users": [7, 8],
+		"Vault Users": [7],
+		"Vault Admins": [7],
+		"Vikunja Users": [7, 8],
+		"Jellyfin Users": [7, 8],
+		"Jellyfin Admins": [7],
+	});
+	const bindings = resources
+		.filter(
+			(resource) =>
+				resource.type === "authentik:index/policyBinding:PolicyBinding" &&
+				resource.name.endsWith("-users"),
+		)
+		.map((resource) => resource.inputs)
+		.toSorted((a, b) => String(a.target).localeCompare(String(b.target)));
+	expect(bindings).toEqual(
+		["jellyfin", "netbird", "vault", "vikunja"].map((slug) => ({
+			target: `${slug}-uuid`,
+			group: `${slug}-users-group`,
+			order: 0,
+		})),
+	);
 });

@@ -1,5 +1,6 @@
 import type { ResumeProjectData } from "schemas";
 import style from "./style.module.scss";
+import { Badge, Button } from "components";
 
 type ResumeProject = ResumeProjectData["items"][number];
 
@@ -41,24 +42,36 @@ export function ProjectDetail({
 					{/* Action buttons */}
 					<div className={style.projectDetail__actions}>
 						{liveUrl && (
-							<a
-								href={liveUrl}
-								target="_blank"
-								rel="noopener noreferrer"
-								className={`${style.projectDetail__button} ${style["projectDetail__button--primary"]}`}
+							<Button
+								variant="primary"
+								nativeButton={false}
+								render={
+									<a
+										href={liveUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+										aria-label="View Live Project"
+									/>
+								}
 							>
 								View Live Project
-							</a>
+							</Button>
 						)}
 						{repositoryUrl && (
-							<a
-								href={repositoryUrl}
-								target="_blank"
-								rel="noopener noreferrer"
-								className={`${style.projectDetail__button} ${style["projectDetail__button--secondary"]}`}
+							<Button
+								variant="secondary"
+								nativeButton={false}
+								render={
+									<a
+										href={repositoryUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+										aria-label="View Code"
+									/>
+								}
 							>
 								View Code
-							</a>
+							</Button>
 						)}
 					</div>
 				</div>
@@ -91,9 +104,9 @@ export function ProjectDetail({
 						<h2 className={style.projectDetail__sectionTitle}>Technologies Used</h2>
 						<div className={style.projectDetail__technologies}>
 							{technologies.map((tech, index) => (
-								<span key={index} className={style.projectDetail__technology}>
+								<Badge key={index} variant="neutral">
 									{tech}
-								</span>
+								</Badge>
 							))}
 						</div>
 					</section>

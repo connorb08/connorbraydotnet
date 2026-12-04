@@ -1,7 +1,10 @@
 import type { Route } from "./+types";
 import { cfContext } from "#app/context";
+import { log } from "#app/log.server";
+import { BackLink } from "../../../../components/project/layouts/shared";
 import { getProjectBySlug } from "../../../../data/projects";
 import style from "./queens.module.scss";
+import { Badge, Button } from "components";
 import { QueensGrid } from "components/queens/index";
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -9,7 +12,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 		const data = await context.get(cfContext).env.DB.GetQueens();
 		return { data, error: undefined };
 	} catch (error) {
-		console.error("Error fetching queens:", error);
+		log.error("Couldn't fetch queens", { error });
 		return { data: undefined, error: "Error" };
 	}
 }
@@ -41,6 +44,7 @@ export default function QueensRoute({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<article className={style.queens}>
+			<BackLink />
 			<header className={style.hero}>
 				<div className={style.hero__content}>
 					<p className={style.hero__eyebrow}>Automated Puzzle Solver</p>
@@ -49,21 +53,27 @@ export default function QueensRoute({ loaderData }: Route.ComponentProps) {
 
 					<ul className={style.tech}>
 						{project.technologies.map((tech) => (
-							<li key={tech} className={style.tech__chip}>
-								{tech}
+							<li key={tech}>
+								<Badge variant="neutral">{tech}</Badge>
 							</li>
 						))}
 					</ul>
 
 					{project.repositoryUrl && (
-						<a
-							href={project.repositoryUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							className={style.button}
+						<Button
+							variant="primary"
+							nativeButton={false}
+							render={
+								<a
+									href={project.repositoryUrl}
+									target="_blank"
+									rel="noopener noreferrer"
+									aria-label="View Code"
+								/>
+							}
 						>
 							View Code →
-						</a>
+						</Button>
 					)}
 				</div>
 

@@ -2,30 +2,25 @@
 
 .gallery {
 	@include column;
-	align-items: center;
+	gap: 24px;
+	width: 100%;
+}
 
-	.title {
-		@include sans-serif;
-		font-size: clamp(2rem, 5vw, 3rem);
-		font-weight: 700;
-		color: $primary;
-		margin-bottom: 1rem;
-		text-align: center;
-	}
+/* Captured separately from the page cross-fade; animations live in styles/App.scss. */
+.header {
+	view-transition-name: gallery-header;
+}
 
-	.description {
-		@include monospace;
-		font-size: clamp(1rem, 2.5vw, 1.125rem);
-		color: $onSurfaceVariant;
-		line-height: 1.6;
-		margin: 0 auto 2rem auto;
-		max-width: min(600px, 100%);
-		flex-shrink: 0;
-		text-align: center;
-	}
+.empty {
+	@include column;
+	align-items: flex-start;
+	gap: 16px;
+	padding: clamp(24px, 4vw, 40px);
+	border: 1px dashed var(--border-default);
+	border-radius: 12px;
+	color: var(--fg-secondary);
 
-	.homeButton {
-		padding: 0.75rem 1.5rem;
-		max-width: fit-content;
+	p {
+		margin: 0;
 	}
 }

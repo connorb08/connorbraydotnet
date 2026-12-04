@@ -1,0 +1,70 @@
+/* react-photo-album supplies the layout; this only styles the photos. */
+.gallery {
+	:global(.react-photo-album--photo) {
+		overflow: hidden;
+		border-radius: var(--radius-surface, 6px);
+		background: var(--bg-raised);
+		box-shadow: 0 0 0 1px var(--border-subtle);
+		/*
+		 * Off-screen photos skip layout and paint until they're near the viewport. The tile
+		 * takes its photo's aspect ratio (normally only the <img> has it), so a skipped tile
+		 * keeps its exact size and rows don't shift as they come into view.
+		 */
+		aspect-ratio: var(--react-photo-album--photo-width) /
+			var(--react-photo-album--photo-height);
+		content-visibility: auto;
+		contain-intrinsic-size: auto 270px;
+	}
+
+	/* Only compositor-friendly properties animate: no filters, nothing that relayouts. */
+	:global(.react-photo-album--image) {
+		transition:
+			opacity 450ms var(--ease-out, ease-out),
+			transform 320ms var(--ease-out, ease-out);
+	}
+
+	:global(.react-photo-album--photo):hover :global(.react-photo-album--image) {
+		transform: scale(1.03);
+	}
+
+	:global(.react-photo-album--button) {
+		cursor: zoom-in;
+
+		&:focus-visible {
+			outline: 2px solid var(--focus-ring);
+			outline-offset: 2px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:global(.react-photo-album--image) {
+			transition: none;
+		}
+
+		:global(.react-photo-album--photo):hover :global(.react-photo-album--image) {
+			transform: none;
+		}
+	}
+}
+
+/* Caption slides up from the bottom edge on hover / keyboard focus. */
+.caption {
+	position: absolute;
+	inset: auto 0 0;
+	padding: 18px 10px 8px;
+	background: linear-gradient(transparent, rgb(0 0 0 / 0.6));
+	color: #fff;
+	font: 500 12px/1.3 var(--font-ui, system-ui, sans-serif);
+	opacity: 0;
+	transform: translateY(4px);
+	transition:
+		opacity 200ms var(--ease-out, ease-out),
+		transform 200ms var(--ease-out, ease-out);
+	pointer-events: none;
+
+	:global(.react-photo-album--photo):hover &,
+	:global(.react-photo-album--photo):focus-within & {
+		opacity: 1;
+		transform: none;
+	}
+}

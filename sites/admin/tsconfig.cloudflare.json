@@ -9,10 +9,25 @@
 	],
 	"references": [
 		{
-			"path": "../../services/database"
+			"path": "../../services/db/tsconfig.app.json"
 		},
 		{
-			"path": "../../services/db/tsconfig.app.json"
+			"path": "../../services/gallery/tsconfig.app.json"
+		},
+		{
+			"path": "../../packages/gallery/tsconfig.lib.json"
+		},
+		{
+			"path": "../../packages/clog/tsconfig.lib.json"
+		},
+		{
+			"path": "../../packages/components/tsconfig.lib.json"
+		},
+		{
+			"path": "../../services/content-manager/tsconfig.app.json"
+		},
+		{
+			"path": "../../packages/themes/tsconfig.lib.json"
 		}
 	],
 	"compilerOptions": {

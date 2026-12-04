@@ -23,6 +23,7 @@
 		"typecheck": "tsc -b"
 	},
 	"devDependencies": {
+		"vite": "catalog:",
 		"vite-plus": "catalog:",
 		"vitest": "catalog:"
 	},
@@ -34,6 +35,6 @@
 		"ajv-formats": "catalog:",
 		"depcheck": "catalog:",
 		"typescript": "catalog:",
-		"vitest": "catalog:"
+		"vitest": "5.1.2"
 	}
 }

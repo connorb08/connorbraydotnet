@@ -4,30 +4,23 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts",
 		"./theme.css": "./theme.css",
 		"./tokens.css": "./src/tokens.css",
 		"./base.css": "./src/base.css",
-		"./fonts.css": "./src/fonts.css"
+		"./fonts.css": "./src/fonts.css",
+		"./preload": "./src/preload.ts"
 	},
 	"scripts": {
 		"depcheck": "depcheck",
 		"typecheck": "tsc -b"
 	},
 	"dependencies": {
-		"@base-ui/react": "catalog:",
 		"@fontsource-variable/cascadia-code": "catalog:",
 		"@fontsource-variable/google-sans-flex": "catalog:",
-		"@fontsource-variable/space-grotesk": "catalog:",
-		"react-icons": "catalog:"
+		"@fontsource-variable/space-grotesk": "catalog:"
 	},
 	"peerDependencies": {
-		"@types/css-modules": "catalog:",
-		"@types/react": "catalog:",
 		"depcheck": "catalog:",
-		"react": "catalog:",
-		"react-dom": "catalog:",
-		"typescript": "catalog:",
-		"typescript-plugin-css-modules": "catalog:"
+		"typescript": "catalog:"
 	}
 }

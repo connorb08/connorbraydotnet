@@ -1,0 +1,147 @@
+@use "~/styles" as *;
+
+/* Warm accent for this project only; mixed down so it stays quiet. */
+.page {
+	--warm: color-mix(in oklab, var(--palette-orange) 80%, var(--fg-default));
+
+	@include column;
+	gap: clamp(40px, 6vw, 64px);
+	width: 100%;
+}
+
+.hero {
+	@include column;
+	gap: 14px;
+	max-width: 44rem;
+
+	&__eyebrow {
+		margin: 0;
+		font: 600 12px/1 var(--font-mono);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--warm);
+	}
+
+	&__title {
+		margin: 0;
+		font: 600 clamp(2rem, 4.5vw, 2.7rem) / 1.1 var(--font-display);
+		letter-spacing: -0.025em;
+		color: var(--fg-default);
+	}
+
+	&__description {
+		margin: 0 0 10px;
+		line-height: 1.65;
+		color: var(--fg-secondary);
+	}
+}
+
+/* Menu board ---------------------------------------------------------------------------- */
+
+.board {
+	padding: clamp(24px, 4vw, 40px);
+	border: 1px solid var(--border-subtle);
+	border-top: 3px solid color-mix(in oklab, var(--warm) 60%, var(--bg-panel));
+	border-radius: 12px;
+	background: var(--bg-panel);
+
+	&__header {
+		@include row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 8px 16px;
+		margin-bottom: 22px;
+		padding-bottom: 16px;
+		border-bottom: 1px dashed var(--border-default);
+	}
+
+	&__title {
+		margin: 0;
+		font: 600 1.35rem/1.2 var(--font-display);
+		color: var(--fg-default);
+	}
+
+	&__note {
+		font:
+			italic 13px/1 Georgia,
+			serif;
+		color: var(--fg-muted);
+	}
+}
+
+.menu {
+	@include column;
+	gap: 14px;
+	margin: 0;
+	padding: 0;
+
+	&__item {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+	}
+
+	&__name {
+		color: var(--fg-default);
+		line-height: 1.5;
+	}
+
+	/* Dotted leader between dish and "price", like a printed menu. */
+	&__leader {
+		flex: 1;
+		min-width: 24px;
+		border-bottom: 2px dotted var(--border-default);
+		transform: translateY(-4px);
+	}
+
+	&__price {
+		flex: none;
+		font: 12px/1 var(--font-mono);
+		color: var(--warm);
+	}
+}
+
+/* Order tickets ------------------------------------------------------------------------- */
+
+.tickets {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+	gap: 16px;
+}
+
+.ticket {
+	@include column;
+	gap: 10px;
+	padding: 22px 22px 20px;
+	border: 1px solid var(--border-subtle);
+	border-radius: 10px;
+	background: var(--bg-panel);
+
+	&__no {
+		font: 600 12px/1 var(--font-mono);
+		color: var(--warm);
+	}
+
+	&__ask {
+		margin: 0;
+		font-weight: 500;
+		line-height: 1.5;
+		color: var(--fg-default);
+	}
+
+	&__answer {
+		margin: 0;
+		padding-top: 10px;
+		border-top: 1px dashed var(--border-default);
+		font-size: 0.92rem;
+		line-height: 1.55;
+		color: var(--fg-secondary);
+	}
+}
+
+.stack {
+	margin: 0;
+	font: 13px/1.8 var(--font-mono);
+	color: var(--fg-secondary);
+}

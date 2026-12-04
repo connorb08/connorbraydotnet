@@ -10,11 +10,14 @@
 		"typecheck": "tsc -b"
 	},
 	"dependencies": {
+		"clog": "workspace:*",
 		"hono": "catalog:",
 		"types": "workspace:*"
 	},
 	"devDependencies": {
-		"vite-plus": "catalog:"
+		"vite": "catalog:",
+		"vite-plus": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"@cloudflare/vite-plugin": "catalog:",

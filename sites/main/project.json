@@ -25,10 +25,6 @@
 				{
 					"target": "typegen",
 					"projects": "content-manager"
-				},
-				{
-					"target": "typegen",
-					"projects": "database"
 				}
 			],
 			"inputs": [

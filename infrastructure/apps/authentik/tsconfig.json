@@ -4,8 +4,7 @@
 		"rootDir": ".",
 		"outDir": ".tsbuildinfo"
 	},
-	"include": ["**/*.ts"],
-	"exclude": ["sdks"],
+	"include": ["index.ts", "resources/**/*.ts", "src/**/*.ts"],
 	"references": [
 		{
 			"path": "../../shared"

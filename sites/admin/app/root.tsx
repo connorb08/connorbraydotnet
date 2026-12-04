@@ -7,9 +7,13 @@ import {
 	Scripts,
 	ScrollRestoration,
 } from "react-router";
+// The same theme as the main site; Tailwind (app.css) still styles the older pages.
+import "themes/base.css";
+import { fontPreloads } from "themes/preload";
 import "./app.css";
 
-export const links: Route.LinksFunction = () => [];
+/** Start the fonts with the HTML so text doesn't shift when they arrive. */
+export const links: Route.LinksFunction = () => [...fontPreloads];
 
 export function Layout({ children }: { children: React.ReactNode }) {
 	return (

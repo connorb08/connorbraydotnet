@@ -9,6 +9,8 @@ export interface StackConfig {
 	apiEndpoint: Input<string>;
 	netbirdUrl: Output<string>;
 	vaultUrl: string;
+	/** Where Jellyfin is served; it runs outside the cluster, so it isn't a stack output. */
+	jellyfinUrl: string;
 	vikunjaUrl: Output<string>;
 	vikunjaClientId: Input<string>;
 	vikunjaClientSecret: Input<string>;
@@ -25,6 +27,7 @@ export const config = asFunction((): StackConfig => {
 		apiEndpoint,
 		netbirdUrl: cluster.requireOutput("netbirdUrl"),
 		vaultUrl: requireVaultUrl(cfg.require("vaultUrl")),
+		jellyfinUrl: requireHttpsUrl(cfg.require("jellyfinUrl"), "app:jellyfinUrl"),
 		vikunjaUrl: cluster.requireOutput("vikunjaUrl"),
 		vikunjaClientId: cluster.requireOutput("vikunjaOidcClientId"),
 		vikunjaClientSecret: cluster.requireOutput("vikunjaOidcClientSecret"),
@@ -35,6 +38,14 @@ function requireVaultUrl(value: string): string {
 	const url = value.replace(/\/+$/, "");
 	if (!/^https:\/\/vault\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ts\.net$/.test(url)) {
 		throw new Error("Authentik: app:vaultUrl must be https://vault.<tailnet>.ts.net.");
+	}
+	return url;
+}
+
+function requireHttpsUrl(value: string, key: string): string {
+	const url = value.replace(/\/+$/, "");
+	if (!URL.canParse(url) || new URL(url).protocol !== "https:") {
+		throw new Error(`Authentik: ${key} must be an https:// URL.`);
 	}
 	return url;
 }

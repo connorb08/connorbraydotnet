@@ -4,12 +4,10 @@ import { Hono } from "hono";
 
 const app = new Hono<{ Bindings: CloudflareBindings }>();
 
-app.get("/:key", async (ctx) => {
-	const CF_IMG = ctx.env.IMAGES;
-	const bucket = ctx.env.BUCKET;
+/** A resized photo (Images binding), cached at the edge. Used for admin thumbnails. */
+app.get("/:key{.+}", async (ctx) => {
 	const { key } = ctx.req.param();
 	const size = ctx.req.query("size") || "default";
-
 	if (!isSize(size)) {
 		return ctx.json({ error: "Invalid parameters" }, 400);
 	}
@@ -19,46 +17,33 @@ app.get("/:key", async (ctx) => {
 		return cachedResponse;
 	}
 
-	const imageKey = `/dist/${key}`;
-	const img = await bucket.get(imageKey, {});
-
+	const img = await ctx.env.BUCKET.get(key, {});
 	if (img === null) {
 		return ctx.json({ error: "Not Found" }, 404);
 	}
-
-	const contentType = img.httpMetadata?.contentType;
-
-	if (contentType === undefined || !contentType.startsWith("image/")) {
+	if (!img.httpMetadata?.contentType?.startsWith("image/")) {
 		return ctx.json({ error: "Not an image" }, 500);
 	}
 
-	const acceptHeader = ctx.req.header("accept") || "";
-	const format = acceptHeader.includes("image/avif")
+	const accept = ctx.req.header("accept") || "";
+	const format = accept.includes("image/avif")
 		? "avif"
-		: acceptHeader.includes("image/webp")
+		: accept.includes("image/webp")
 			? "webp"
 			: "jpeg";
+	const out = await ctx.env.IMAGES.input(img.body)
+		.transform({ width: getWidth(size), fit: "scale-down", sharpen: 0.5 })
+		.output({ format: `image/${format}`, quality: 80 });
 
-	const out = await CF_IMG.input(img.body)
-		.transform({
-			width: getWidth(size),
-			fit: "scale-down",
-			sharpen: 0.5,
-		})
-		.output({
-			format: `image/${format}`,
-			quality: 80,
-		});
-
-	const newResponse = new Response(out.image(), {
+	const response = new Response(out.image(), {
 		headers: {
 			"Content-Type": out.contentType(),
 			"Cache-Control": "public, max-age=31536000, immutable",
+			Vary: "Accept",
 		},
 	});
-
-	ctx.executionCtx.waitUntil(putInCache(ctx.req.raw, newResponse.clone()));
-	return newResponse;
+	ctx.executionCtx.waitUntil(putInCache(ctx.req.raw, response.clone()));
+	return response;
 });
 
 export default app;

@@ -1,18 +1,16 @@
 {
 	"extends": "../../tsconfig.base.json",
-	"include": ["src/**/*.ts", "src/**/*.tsx", "worker-configuration.d.ts"],
+	"files": [],
 	"compilerOptions": {
-		"noEmit": true,
-		"incremental": true,
 		"tsBuildInfoFile": ".tsbuildinfo/tsconfig.tsbuildinfo",
-		"target": "ESNext",
-		"module": "ESNext",
-		"moduleResolution": "Bundler",
-		"strict": true,
-		"skipLibCheck": true,
-		"lib": ["ESNext"],
-		"jsx": "react-jsx",
-		"jsxImportSource": "hono/jsx",
-		"types": ["./worker-configuration.d.ts", "node"]
-	}
+		"outDir": ".tsbuildinfo"
+	},
+	"references": [
+		{
+			"path": "./tsconfig.app.json"
+		},
+		{
+			"path": "./tsconfig.tests.json"
+		}
+	]
 }

@@ -31,10 +31,12 @@
 		"depcheck": "bunx depcheck"
 	},
 	"dependencies": {
+		"clog": "workspace:*",
 		"schemas": "workspace:*"
 	},
 	"devDependencies": {
 		"sass-embedded": "catalog:",
+		"vite": "catalog:",
 		"vite-plus": "catalog:",
 		"vitest": "catalog:"
 	},
@@ -58,6 +60,6 @@
 		"react-router": "catalog:",
 		"vite": "catalog:",
 		"vite-plugin-react-remove-attributes": "catalog:",
-		"vitest": "catalog:"
+		"vitest": "5.1.2"
 	}
 }

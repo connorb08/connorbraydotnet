@@ -1,181 +1,334 @@
 @use "~/styles" as *;
 
-html[data-fullscreen] {
-	.header {
-		display: none;
-	}
-	.content {
-		border-radius: 0;
-		margin-bottom: 0;
-		border: none;
-	}
-	.container {
-		overflow: visible;
-	}
+$content-w: 64rem;
+/* Pages that need room (the gallery) opt into this via their route `handle`. */
+$wide-content-w: 110rem;
+$gutter: clamp(16px, 4vw, 40px);
+$dock-item: 44px;
+$dock-pad: 6px;
+$dock-bottom: 16px;
+/* Space the dock occupies at the bottom of the viewport, so content never hides behind it. */
+$dock-space: calc($dock-item + $dock-pad * 2 + $dock-bottom + 16px);
 
-	.layout {
-		@include surfaceContainer;
-	}
-
-	.content__main {
-		max-width: width(xl);
-		margin: 0 auto;
-	}
-}
-
-.layout {
-	width: 100%;
-	height: 100%;
-	display: flex;
-	flex-direction: column;
-	@include surfaceDim;
-}
-
-.header {
-	@include surfaceDim;
-	padding-top: pt(1.5);
-	padding-bottom: pt(1.5);
-	margin-left: pt(0.5);
-	margin-right: pt(0.5);
-	display: flex;
-	flex-direction: row;
-	justify-content: space-between;
-
-	@media screen and (max-width: breakpoint(md)) {
-		display: none;
-	}
-
-	&__main {
-		display: flex;
-		flex: 1;
-		align-items: center;
-		justify-content: center;
-
-		&__link {
-			display: flex;
-
-			gap: pt(1);
-			text-decoration: none;
-			font-size: pt(2);
-
-			&__icon {
-				color: $tertiary;
-				font-weight: bold;
-			}
-
-			&__text {
-				color: $primary;
-				font-weight: 600;
-			}
-
-			&__cursor {
-				color: $primary;
-				animation: blink 1s step-end infinite;
-
-				@keyframes blink {
-					0%,
-					100% {
-						opacity: 1;
-					}
-
-					50% {
-						opacity: 0;
-					}
-				}
-			}
-		}
-	}
-}
-
-.container {
-	@include surfaceDim;
-	display: flex;
-	flex: 1;
-	overflow: hidden;
-}
-
-.content {
-	@include surfaceContainer;
-	@include border(2px);
-	@include rounded("xl");
-	height: 100%;
-	width: 100%;
-	overflow: hidden;
-	contain: layout style paint;
+/*
+ * Layering: the page sits on --bg-canvas; subtle panels (--bg-panel / --bg-raised)
+ * and floating chrome (dock, terminal) sit cleanly against it.
+ */
+.site {
 	position: relative;
+	@include column;
+	min-height: 100dvh;
+	background: var(--bg-canvas);
+	transition: padding 200ms var(--ease-out);
 
-	overflow-y: auto;
-	scrollbar-color: $tertiary $surfaceContainer;
+	/* Terminal snapped to one side: the page (and its floating chrome) moves into the other half. */
+	&[data-split="left"] {
+		padding-left: 50vw;
+	}
 
-	&__spacer {
-		view-transition-name: mainContent;
-		max-width: width(xl);
-		margin: 0 auto;
+	&[data-split="right"] {
+		padding-right: 50vw;
+	}
+}
+
+/* Home button (top left) ---------------------------------------------------------------- */
+
+/* The logo is its own tile, so the button is just the logo with a hairline and shadow. */
+.homeButton {
+	position: fixed;
+	top: 16px;
+	left: 16px;
+	z-index: 20;
+	display: block;
+	width: 40px;
+	height: 40px;
+	border-radius: 9px;
+	box-shadow:
+		0 0 0 1px var(--border-default),
+		0 8px 24px -12px rgb(0 0 0 / 0.7);
+	/* Own view-transition layer, like the dock, so it doesn't flicker on page changes. */
+	view-transition-name: home-button;
+	transition:
+		left 200ms var(--ease-out),
+		transform 160ms var(--ease-out),
+		box-shadow 160ms var(--ease-out);
+
+	.site[data-split="left"] & {
+		left: calc(50vw + 16px);
+	}
+
+	&:hover {
+		transform: translateY(-1px);
+		box-shadow:
+			0 0 0 1px color-mix(in oklab, var(--border-default) 70%, white),
+			0 10px 28px -12px rgb(0 0 0 / 0.75);
+	}
+
+	&__logo {
+		display: block;
+		width: 100%;
 		height: 100%;
-		&__main {
-			@include sans-serif;
-			@include column;
-			justify-content: center;
-			flex: 1;
-			padding: pt(0.5);
-			width: 100%;
-			min-height: 100%;
-			transform-origin: center top;
-			overflow: hidden;
+	}
+
+	@media (max-width: breakpoint(sm)) {
+		top: 12px;
+		left: 12px;
+		width: 36px;
+		height: 36px;
+	}
+}
+
+/* Main ----------------------------------------------------------------------------------- */
+
+.main {
+	@include sans-serif;
+	@include column;
+	flex: 1;
+	width: 100%;
+	max-width: $content-w;
+	margin: 0 auto;
+	padding: clamp(68px, 8vw, 96px) $gutter clamp(32px, 5vw, 56px);
+
+	&[data-wide] {
+		max-width: $wide-content-w;
+	}
+	color: var(--fg-body);
+}
+
+/* Footer --------------------------------------------------------------------------------- */
+
+.footer {
+	font-size: 13px;
+	color: var(--fg-muted);
+
+	&__inner {
+		@include row;
+		justify-content: space-between;
+		gap: 16px;
+		max-width: $content-w;
+		margin: 0 auto;
+		padding: 20px $gutter $dock-space;
+		border-top: 1px solid var(--border-subtle);
+	}
+
+	&__copyright {
+		font-size: 13px;
+		color: var(--fg-muted);
+	}
+
+	&__links {
+		@include row;
+		gap: 16px;
+
+		a {
+			color: var(--success);
+			font-family: var(--font-mono);
+			font-weight: bold;
+
+			&:hover {
+				font-weight: bolder;
+				text-decoration: underline;
+			}
+		}
+	}
+}
+
+/* Dock ----------------------------------------------------------------------------------- */
+
+.dock {
+	position: fixed;
+	left: 50%;
+
+	bottom: calc($dock-bottom + env(safe-area-inset-bottom));
+	z-index: 20;
+	@include row;
+	align-items: center;
+	gap: 2px;
+	padding: $dock-pad;
+	transform: translateX(-50%);
+	background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+	backdrop-filter: blur(12px);
+	border: 1px solid var(--border-default);
+	border-radius: 14px;
+	box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.55);
+	/* Own view-transition layer, so page changes don't crossfade (flicker) the dock. */
+	view-transition-name: dock;
+	transition: left 200ms var(--ease-out);
+
+	/* Stay centered under the page when the terminal takes half the screen. */
+	.site[data-split="left"] & {
+		left: 75%;
+	}
+
+	.site[data-split="right"] & {
+		left: 25%;
+	}
+
+	&__item {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: $dock-item;
+		height: $dock-item;
+		padding: 0;
+		border: 0;
+		border-radius: 10px;
+		background: transparent;
+		color: var(--fg-muted);
+		cursor: pointer;
+		transition:
+			background-color var(--duration-fast),
+			color var(--duration-fast),
+			transform 160ms var(--ease-out);
+
+		svg {
+			width: 20px;
+			height: 20px;
+		}
+
+		&:hover {
+			background: var(--bg-hover);
+			color: var(--fg-default);
+			transform: translateY(-2px);
+		}
+
+		&[data-active] {
+			color: var(--fg-default);
+
+			/* Running-app dot. */
+			&::after {
+				content: "";
+				position: absolute;
+				bottom: 3px;
+				left: 50%;
+				width: 4px;
+				height: 4px;
+				border-radius: 50%;
+				background: var(--palette-magenta);
+				transform: translateX(-50%);
+			}
 		}
 	}
 
-	@media screen and (max-width: breakpoint(md)) {
-		border: none;
+	&__divider {
+		width: 1px;
+		height: 24px;
+		margin: 0 4px;
+		background: var(--border-default);
+	}
+
+	@media (max-width: breakpoint(sm)) {
+		&__item {
+			width: 40px;
+			height: 40px;
+		}
+	}
+}
+
+/* Terminal: a floating window, dragged by its title bar and resized from the corner. */
+.terminal {
+	position: fixed;
+	z-index: 30;
+	overflow: hidden;
+	border: 1px solid var(--border-default);
+	border-radius: 10px;
+	box-shadow:
+		0 1px 0 rgb(255 255 255 / 0.04) inset,
+		0 24px 60px -18px rgb(0 0 0 / 0.75);
+	view-transition-name: terminal;
+
+	&[data-snap] {
 		border-radius: 0;
 	}
+
+	&[data-snap="max"] {
+		border: 0;
+	}
+
+	&[data-snap="left"] {
+		border-width: 0 1px 0 0;
+	}
+
+	&[data-snap="right"] {
+		border-width: 0 0 0 1px;
+	}
+
+	&__resize {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 16px;
+		height: 16px;
+		cursor: nwse-resize;
+		touch-action: none;
+
+		/* Two-line grip. */
+		&::before {
+			content: "";
+			position: absolute;
+			right: 3px;
+			bottom: 3px;
+			width: 8px;
+			height: 8px;
+			background: linear-gradient(
+				135deg,
+				transparent 45%,
+				var(--fg-subtle) 45% 52%,
+				transparent 52% 70%,
+				var(--fg-subtle) 70% 77%,
+				transparent 77%
+			);
+			opacity: 0.7;
+		}
+	}
 }
 
-@keyframes content-fade-out {
+/* Page transitions ----------------------------------------------------------------------- */
+
+/* Where the terminal will land if released at a screen edge. */
+.snapPreview {
+	position: fixed;
+	z-index: 29;
+	border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent);
+	border-radius: 10px;
+	background: color-mix(in oklab, var(--accent) 12%, transparent);
+	backdrop-filter: blur(2px);
+	pointer-events: none;
+	animation: snap-preview-in 140ms var(--ease-out) both;
+}
+
+@keyframes snap-preview-in {
 	from {
-		opacity: 1;
-	}
-	to {
 		opacity: 0;
+		transform: scale(0.97);
 	}
 }
 
-@keyframes content-fade-in {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
-	}
+/* Only page content animates; the rest of the page (and the dock/terminal layers) stay put. */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(dock),
+::view-transition-group(terminal),
+::view-transition-group(home-button),
+::view-transition-old(home-button),
+::view-transition-new(home-button),
+::view-transition-old(dock),
+::view-transition-new(dock),
+::view-transition-old(terminal),
+::view-transition-new(terminal) {
+	animation: none;
 }
 
-::view-transition-group(mainContent) {
-	animation-duration: 280ms;
-	animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-	overflow: clip;
+/*
+ * During a transition every named layer is restacked by the browser and normal z-index no
+ * longer applies, so a big incoming page (the gallery) could paint over the floating chrome.
+ * Keep the chrome's layers on top of the page layers.
+ */
+::view-transition-group(dock),
+::view-transition-group(home-button) {
+	z-index: 20;
 }
 
-::view-transition-image-pair(mainContent) {
-	overflow: clip;
-}
-
-::view-transition-old(mainContent) {
-	animation: content-fade-out 220ms ease-out both;
-	transform-origin: center top;
-	overflow: clip;
-	clip-path: inset(0);
-}
-
-::view-transition-new(mainContent) {
-	animation: content-fade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-	transform-origin: center top;
-	overflow: clip;
-	clip-path: inset(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-	::view-transition-old(mainContent),
-	::view-transition-new(mainContent) {
-		animation-duration: 1ms;
-	}
+::view-transition-group(terminal) {
+	z-index: 30;
 }

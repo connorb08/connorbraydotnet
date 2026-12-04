@@ -17,7 +17,7 @@
 	},
 	"scripts": {
 		"build": "react-router build",
-		"typegen": "wrangler types -c wrangler.json -c ../../services/db/wrangler.json -c ../../services/api/wrangler.json -c ../../services/database/wrangler.json -c ../../services/content-manager/wrangler.json && react-router typegen",
+		"typegen": "wrangler types -c wrangler.json -c ../../services/db/wrangler.json -c ../../services/api/wrangler.json -c ../../services/content-manager/wrangler.json -c ../../services/gallery/wrangler.json -c ../../services/alerts/wrangler.json && react-router typegen",
 		"deploy": "nx run build && wrangler deploy",
 		"deploy:preview": "nx run build && wrangler deploy --env preview",
 		"dev": "react-router dev",
@@ -27,9 +27,11 @@
 		"depcheck": "bunx depcheck"
 	},
 	"dependencies": {
+		"clog": "workspace:*",
 		"components": "workspace:*",
-		"react-aria-components": "catalog:",
-		"schemas": "workspace:*"
+		"gallery-ui": "workspace:*",
+		"schemas": "workspace:*",
+		"themes": "workspace:*"
 	},
 	"devDependencies": {
 		"@react-router/dev": "catalog:",
@@ -38,17 +40,15 @@
 		"react-icons": "catalog:",
 		"sass-embedded": "catalog:",
 		"typescript-plugin-css-modules": "catalog:",
-		"vite-plus": "catalog:"
+		"vite": "catalog:",
+		"vite-plus": "catalog:",
+		"react-photo-album": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"@cloudflare/vite-plugin": "catalog:",
-		"@mantine/core": "catalog:",
-		"@mantine/hooks": "catalog:",
 		"@types/node": "catalog:",
 		"isbot": "catalog:",
-		"postcss": "catalog:",
-		"postcss-preset-mantine": "catalog:",
-		"postcss-simple-vars": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
 		"react-router": "catalog:",

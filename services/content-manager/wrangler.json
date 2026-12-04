@@ -6,8 +6,8 @@
 	"r2_buckets": [
 		{
 			"binding": "BUCKET",
-			"bucket_name": "connorbray-net",
-			"preview_bucket_name": "connorbray-net-preview"
+			"bucket_name": "content",
+			"preview_bucket_name": "content-preview"
 		}
 	],
 	"images": {

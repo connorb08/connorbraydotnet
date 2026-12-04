@@ -1,45 +1,32 @@
 import type { ExtendedProject } from "../../../data/projects";
 import style from "./style.module.scss";
+import { VscArrowRight } from "react-icons/vsc";
 import { NavLink } from "react-router";
 
 interface ProjectPreviewCardProps {
 	project: ExtendedProject;
 }
 
-export default function ProjectPreviewCard(props: ProjectPreviewCardProps) {
-	const project = props.project;
+const MAX_TECH = 4;
 
+export default function ProjectPreviewCard({ project }: ProjectPreviewCardProps) {
 	return (
-		<NavLink to={project.path ?? `/projects/${project.slug}`} viewTransition>
-			<article className={style.previewCard}>
-				<div className={style.previewCard__header}>
-					<h3 className={style.previewCard__title}>{project.name}</h3>
-					{project.description && (
-						<p className={style.previewCard__description}>{project.description}</p>
-					)}
-				</div>
-
-				{project.about && project.about.length > 0 && (
-					<div className={style.previewCard__content}>
-						<ul className={style.previewCard__highlights}>
-							{project.about.slice(0, 3).map((detail, index) => (
-								<li key={index} className={style.previewCard__highlight}>
-									{detail}
-								</li>
-							))}
-							{project.about.length > 3 && (
-								<li className={style.previewCard__more}>
-									+{project.about.length - 3} more features
-								</li>
-							)}
-						</ul>
-					</div>
-				)}
-
-				<div className={style.previewCard__footer}>
-					<span className={style.previewCard__cta}>View Details →</span>
-				</div>
-			</article>
+		<NavLink
+			to={project.path ?? `/projects/${project.slug}`}
+			className={style.previewCard}
+		>
+			<h3 className={style.previewCard__title}>
+				{project.name}
+				<VscArrowRight className={style.previewCard__arrow} aria-hidden />
+			</h3>
+			{project.description && (
+				<p className={style.previewCard__description}>{project.description}</p>
+			)}
+			{project.technologies.length > 0 && (
+				<p className={style.previewCard__tech}>
+					{project.technologies.slice(0, MAX_TECH).join(" · ")}
+				</p>
+			)}
 		</NavLink>
 	);
 }

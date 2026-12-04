@@ -1,5 +1,10 @@
-import style from "./notfound.module.scss";
-import { NavLink } from "react-router";
+import { NotFoundPage } from "#components/error-page/index";
+import { data } from "react-router";
+
+/** Answer with a real 404 status, so search engines don't index missing pages. */
+export function loader() {
+	return data(null, { status: 404 });
+}
 
 export function meta() {
 	return [
@@ -9,13 +14,5 @@ export function meta() {
 }
 
 export default function NotFound() {
-	return (
-		<div className={style.notFound}>
-			<h1 className={style.notFound__title}>404: Not Found</h1>
-			<p className={style.notFound__message}>Looking for something?</p>
-			<NavLink to="/" className={style.notFound__link} viewTransition>
-				Return Home
-			</NavLink>
-		</div>
-	);
+	return <NotFoundPage />;
 }

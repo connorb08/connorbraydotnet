@@ -18,8 +18,8 @@ export const aboutMe = {
 	email: "connor@connorbray.net",
 	phone: "(207) 272-6463",
 	website: "https://connorbray.net",
-	github: "https://github.com/connorbray",
-	linkedin: "https://linkedin.com/in/connorbray",
+	github: "https://github.com/connorb08",
+	linkedin: "https://linkedin.com/in/connor-bray",
 	summary: `
         Software engineer with over 10 years of total programming experience.
         Having worked on everything from personal projects to enterprise-scale systems,

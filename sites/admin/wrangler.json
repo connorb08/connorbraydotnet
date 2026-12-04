@@ -16,12 +16,18 @@
 		{
 			"binding": "CONTENT_MANAGER",
 			"service": "content-manager",
-			"entrypoint": "MainEntrypoint"
+			"entrypoint": "Entrypoint"
 		},
 		{
 			"binding": "DB",
 			"service": "db",
 			"entrypoint": "Entrypoint"
+		},
+		{
+			// Writes included: only this site (behind Cloudflare Access) binds AdminGallery.
+			"binding": "GALLERY",
+			"service": "gallery",
+			"entrypoint": "AdminGallery"
 		}
 	],
 	"observability": {

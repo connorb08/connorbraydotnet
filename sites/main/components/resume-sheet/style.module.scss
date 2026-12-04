@@ -1,0 +1,155 @@
+@use "sass:math";
+
+/*
+ * A faithful port of sites/resume's styles. The original sizes everything in `vw` against an
+ * 8.5in-wide viewport; here the page is laid out at that true size (816px = 8.5in at 96dpi)
+ * and the whole page is scaled down to fit the frame, keeping exact proportions.
+ */
+
+@font-face {
+	font-display: swap;
+	font-family: "Roboto Flex";
+	font-style: normal;
+	font-weight: 100 1000;
+	font-stretch: 0% 200%;
+	src: url("/fonts/roboto-flex-variable.woff2") format("woff2");
+}
+
+/* Same helpers as sites/resume/app/styles/util.scss, evaluated at true page size. */
+@function inch($i) {
+	@return $i * 96px;
+}
+
+@function pt($i) {
+	@return $i * math.div(96px, 72);
+}
+
+$bold: 450;
+$bolder: 550;
+
+/* Sized like the page it shows; the page inside is scaled to fill it exactly. */
+.frame {
+	width: 100%;
+	aspect-ratio: 8.5 / 11;
+	overflow: hidden;
+	background: white;
+	color: black;
+	text-align: left;
+	cursor: text;
+
+	/* Local reset, mirroring the resume's Meyer reset. */
+	* {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		font: inherit;
+		line-height: 1.2;
+		letter-spacing: normal;
+		text-wrap: wrap;
+	}
+
+	::selection {
+		background: #b4d5fe;
+		color: black;
+	}
+
+	ul {
+		list-style: none;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+}
+
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: inch(0.1);
+	width: inch(8.5);
+	height: inch(11);
+	padding: inch(0.5);
+	transform-origin: top left;
+	font-family: "Roboto Flex", sans-serif;
+	font-size: pt(11);
+	font-weight: 300;
+}
+
+.bold {
+	font-weight: $bolder;
+}
+
+.header {
+	&__title {
+		font-weight: $bold;
+		font-size: pt(24);
+		text-align: center;
+	}
+
+	&__subtitle {
+		text-align: center;
+		margin-bottom: inch(0.1);
+	}
+}
+
+.section {
+	&__heading {
+		font-weight: $bold;
+		font-size: pt(16);
+		margin-bottom: inch(0.1);
+		border-bottom: pt(1) solid black;
+	}
+
+	&__content {
+		margin-bottom: inch(0.1);
+	}
+}
+
+.item {
+	margin-bottom: inch(0.1);
+
+	&__heading {
+		display: flex;
+		justify-content: space-between;
+		font-size: pt(12);
+		font-weight: $bold;
+	}
+
+	&__location {
+		font-size: pt(11);
+	}
+
+	&__subheading {
+		display: flex;
+		justify-content: space-between;
+	}
+
+	&__content {
+		padding-top: inch(0.05);
+
+		ul {
+			list-style: outside "\2022";
+			padding-left: inch(0.25);
+
+			li {
+				padding-left: inch(0.1);
+				line-height: 1.4;
+			}
+		}
+	}
+}
+
+.footer {
+	margin-top: auto;
+
+	&__list {
+		display: flex;
+		justify-content: space-between;
+	}
+}

@@ -11,7 +11,9 @@
 		"typecheck": "tsc -b"
 	},
 	"devDependencies": {
-		"vite-plus": "catalog:"
+		"vite": "catalog:",
+		"vite-plus": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"@cloudflare/vite-plugin": "catalog:",
@@ -19,5 +21,8 @@
 		"typescript": "catalog:",
 		"vite": "catalog:",
 		"wrangler": "catalog:"
+	},
+	"dependencies": {
+		"clog": "workspace:*"
 	}
 }

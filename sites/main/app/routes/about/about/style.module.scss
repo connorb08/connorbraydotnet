@@ -1,269 +1,265 @@
 @use "~/styles" as *;
 
-@mixin block-section {
-	@include surfaceContainerHighest;
-	@include shadow;
-	@include rounded("lg");
+@mixin card {
+	background: var(--bg-panel);
+	border: 1px solid var(--border-subtle);
+	border-radius: 12px;
 }
 
-@mixin block-title {
-	font-size: 1.25rem;
-	font-weight: 600;
-	margin-bottom: 1.25rem;
-}
+/* Sidebar + main column; stacks on narrow screens. */
+.about {
+	display: grid;
+	grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
+	gap: 20px;
+	align-items: start;
+	width: 100%;
 
-@mixin social-link-hover {
-	transition: all 300ms;
-
-	&:hover {
-		color: $primary;
+	@media (max-width: breakpoint(lg)) {
+		grid-template-columns: 1fr;
 	}
 }
 
-.container {
+.main {
 	@include column;
-	justify-content: center;
-	margin: pt(4) 0;
-
-	@media screen and (max-width: breakpoint(md)) {
-		margin: pt(1);
-	}
-
-	&__grid {
-		display: grid;
-		gap: 1.25rem;
-		grid-template-columns: minmax(min(100%, 15rem), 1fr) minmax(min(100%, 30rem), 2fr);
-		width: 100%;
-
-		@media (max-width: breakpoint(lg)) {
-			grid-template-columns: 1fr;
-		}
-
-		&__left {
-			display: flex;
-			width: 100%;
-			flex-direction: column;
-			gap: 1.25rem;
-		}
-
-		&__main {
-			display: flex;
-			flex-direction: column;
-			gap: 1.25rem;
-			width: 100%;
-		}
-	}
+	gap: 20px;
+	min-width: 0;
 }
 
-.aboutBlock {
-	@include block-section;
-	color: inherit;
-	padding: 2rem;
-	padding-bottom: 0;
-
-	&__title {
-		@include block-title;
-	}
-
-	&__description {
-		margin-bottom: 1rem;
-		line-height: 1.2;
-	}
-
-	&__content {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-
-		&__iconList {
-			display: flex;
-			gap: 1rem;
-			margin-left: 0.25rem;
-
-			&__link {
-				@include social-link-hover;
-
-				&__icon {
-					height: 1.5rem;
-					width: 1.5rem;
-				}
-			}
-		}
-	}
-
-	&__divider {
-		border-top: 1px solid $outline;
-		margin: 1.25rem 0;
-	}
-
-	&__menu {
-		display: flex;
-		gap: 0.75rem;
-		font-weight: 500;
-		overflow: hidden;
-
-		@media (min-width: 768px) {
-			gap: 2rem;
-		}
-
-		&__tab {
-			display: inline-flex;
-			padding-bottom: 1.25rem;
-			border-bottom: 2px solid transparent;
-			background-color: inherit;
-			border: none;
-			cursor: pointer;
-
-			&:hover {
-				color: $primary;
-				border-bottom: 2px solid $primary;
-			}
-
-			&.--active {
-				color: $primary;
-				border-bottom: 2px solid $secondary;
-			}
-		}
-	}
+.card {
+	@include card;
+	@include column;
+	gap: 20px;
+	padding: clamp(20px, 3vw, 28px);
 }
 
-.userBlock {
-	@include block-section;
-	// box-shadow:
-	//     0 4px 6px -1px rgb(0 0 0 / 0.1),
-	//     0 2px 4px -2px rgb(0 0 0 / 0.1);
-	// border-radius: 1rem;
+/* Small mono heading used for every section. */
+.label {
+	margin: 0;
+	font: 600 12px/1 var(--font-mono);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--fg-muted);
+}
+
+.divider {
+	margin: 0;
+	border: 0;
+	border-top: 1px solid var(--border-subtle);
+}
+
+/* Sidebar ---------------------------------------------------------------------------------- */
+
+.profile {
+	@include card;
 	overflow: hidden;
 
-	&__backgroundImage {
-		height: 10rem;
-		background-position: center;
-		background-size: cover;
+	@media (min-width: breakpoint(lg)) {
+		position: sticky;
+		top: 96px;
 	}
 
-	&__content {
-		padding: 2rem;
-		padding-top: 3.5rem;
-		position: relative;
+	&__cover {
+		display: block;
+		width: 100%;
+		height: 7.5rem;
+		object-fit: cover;
+		object-position: 50% 30%;
+	}
 
-		&__name {
-			font-size: large;
-			font-weight: 600;
-			margin: 0.25rem 0;
-		}
+	&__body {
+		@include column;
+		padding: 0 24px 24px;
+	}
 
-		&__title {
-			margin-bottom: 2rem;
-		}
+	&__headshot {
+		width: 88px;
+		height: 88px;
+		margin-top: -44px;
+		margin-bottom: 12px;
+		border: 3px solid var(--bg-panel);
+		border-radius: 14px;
+		object-fit: cover;
+		object-position: center top;
+	}
 
-		&__headshot {
-			@include border(2px);
-			height: 5rem;
-			border-radius: 0.75rem;
-			// border: 1px solid $outline;
-			// border: 2px solid var(--gray-3);
-			box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-			position: absolute;
-			top: -2.5rem;
-		}
+	&__name {
+		margin: 0;
+		font: 600 1.25rem/1.2 var(--font-display);
+		color: var(--fg-default);
+	}
 
-		&__downloadButton {
-			@include primary;
+	&__title {
+		margin: 4px 0 18px;
+		font-size: 0.9rem;
+		color: var(--fg-secondary);
+	}
 
-			text-decoration: none;
-			display: flex;
-			justify-content: space-evenly;
-			width: 100%;
-			padding: 0.75rem 0.5rem;
-			border-radius: 0.5rem;
-			align-items: center;
-			font-weight: 600;
-			position: relative;
-			box-sizing: border-box;
-
-			&:hover {
-				background-color: $inversePrimary;
-				color: $onSurface;
-			}
-
-			&__text {
-				color: inherit;
-				flex: 1;
-				margin-right: calc(1.5rem + 0.75rem + 0.75rem);
-				text-align: center;
-			}
-
-			&__icon {
-				background-color: $inversePrimary;
-				color: $onSurface;
-				position: absolute;
-				top: 0;
-				right: 0;
-				height: 100%;
-				display: flex;
-				align-items: center;
-				padding: 0.75rem 1rem;
-				border-radius: 0 0.5rem 0.5rem 0;
-				box-sizing: border-box;
-
-				&__svg {
-					width: 1.5rem;
-					height: 1.5rem;
-				}
-			}
-		}
+	&__cv {
+		width: 100%;
 	}
 }
 
-.information {
-	@include block-section;
-	padding: 2rem;
+.facts {
+	@include column;
+	gap: 12px;
+	margin: 0;
+	padding: 20px 24px;
+	border-top: 1px solid var(--border-subtle);
+	font-size: 0.9rem;
 
-	&__title {
-		@include block-title;
+	div {
+		@include row;
+		justify-content: space-between;
+		gap: 12px;
 	}
 
-	&__content {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
+	dt {
+		color: var(--fg-muted);
+	}
 
-		&__item {
-			display: flex;
-			justify-content: space-between;
-
-			&__key {
-				color: inherit;
-			}
-
-			&__value {
-				text-align: right;
-			}
-		}
+	dd {
+		margin: 0;
+		color: var(--fg-default);
 	}
 }
 
 .skills {
-	@include block-section;
-	display: flow-root;
-	padding: 2rem;
+	@include column;
+	gap: 14px;
+	padding: 20px 24px 24px;
+	border-top: 1px solid var(--border-subtle);
 
+	&__list {
+		@include row;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+}
+
+/* Intro ------------------------------------------------------------------------------------ */
+
+.intro {
 	&__title {
-		@include block-title;
+		margin: 0;
+		font: 700 clamp(1.6rem, 3vw, 2.1rem) / 1.15 var(--font-display);
+		letter-spacing: -0.02em;
+		color: var(--fg-default);
 	}
 
-	&__content {
-		display: flex;
-		flex-wrap: wrap;
-		margin: -0.5rem;
+	&__summary {
+		margin: -6px 0 0;
+		line-height: 1.7;
+		color: var(--fg-secondary);
+	}
 
-		&__tag {
-			@include shadow;
-			@include tertiary;
-			@include rounded;
-			margin: 0.25rem;
-			padding: 0.5rem 0.75rem;
-			font-size: 0.875rem;
+	&__links {
+		@include row;
+		gap: 14px;
+
+		a {
+			display: inline-flex;
+			color: var(--fg-muted);
+			font-size: 1.35rem;
+			transition: color var(--duration-fast);
+
+			&:hover {
+				color: var(--link);
+			}
 		}
+	}
+}
+
+/* Entries (jobs, degrees, roles) ------------------------------------------------------------- */
+
+.entry {
+	@include row;
+	gap: 16px;
+
+	&__logo {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 10px;
+		background: var(--bg-raised);
+		object-fit: cover;
+		font: 600 1.1rem/1 var(--font-display);
+		color: var(--fg-secondary);
+	}
+
+	&__body {
+		@include column;
+		gap: 6px;
+		flex: 1;
+		min-width: 0;
+	}
+
+	&__heading {
+		margin: 0;
+		font: 600 1.05rem/1.3 var(--font-display);
+		color: var(--fg-default);
+	}
+
+	&__meta {
+		@include row;
+		flex-wrap: wrap;
+		gap: 4px 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.85rem;
+		color: var(--fg-muted);
+
+		li {
+			@include row;
+			align-items: center;
+			gap: 6px;
+		}
+	}
+
+	&__bullets {
+		@include column;
+		gap: 8px;
+		margin: 8px 0 0;
+		padding-left: 1.1rem;
+		line-height: 1.6;
+		color: var(--fg-body);
+
+		li {
+			list-style: disc;
+
+			&::marker {
+				color: var(--fg-subtle);
+			}
+		}
+	}
+}
+
+.skeleton {
+	border-radius: 6px;
+	background: linear-gradient(
+			90deg,
+			var(--bg-raised) 25%,
+			var(--bg-hover) 50%,
+			var(--bg-raised) 75%
+		)
+		0 0 / 200% 100%;
+	animation: shimmer 1.4s linear infinite;
+
+	&__line {
+		display: block;
+		width: 60%;
+		height: 14px;
+	}
+
+	&__short {
+		width: 40%;
+	}
+}
+
+@keyframes shimmer {
+	to {
+		background-position: -200% 0;
 	}
 }

@@ -1,0 +1,169 @@
+@use "~/styles" as *;
+
+.page {
+	@include column;
+	flex: 1;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	margin: auto 0;
+
+	/* Outside the site layout there is no <main> padding, so fill the screen ourselves. */
+	&[data-standalone] {
+		min-height: 100dvh;
+		padding: 88px 16px 48px;
+		background: var(--bg-canvas);
+		color: var(--fg-body);
+		@include sans-serif;
+	}
+}
+
+.home {
+	position: fixed;
+	top: 16px;
+	left: 16px;
+	display: block;
+	width: 40px;
+	height: 40px;
+	border-radius: 9px;
+	box-shadow:
+		0 0 0 1px var(--border-default),
+		0 8px 24px -12px rgb(0 0 0 / 0.7);
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+	}
+}
+
+.content {
+	@include column;
+	gap: 14px;
+	width: 100%;
+	max-width: 34rem;
+}
+
+.status {
+	@include row;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	font: 500 12.5px/1 var(--font-mono);
+
+	&__code {
+		padding: 4px 7px;
+		border: 1px solid var(--danger-border);
+		border-radius: var(--radius-part);
+		background: var(--danger-subtle);
+		color: var(--danger-fg);
+	}
+
+	&__text {
+		color: var(--fg-muted);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+}
+
+.title {
+	margin: 0;
+	font: 600 clamp(2rem, 5vw, 2.75rem) / 1.12 var(--font-display);
+	letter-spacing: -0.02em;
+	color: var(--fg-default);
+}
+
+.message {
+	margin: 0;
+	font-size: 1rem;
+	line-height: 1.6;
+	color: var(--fg-secondary);
+}
+
+/* A slice of the site's terminal, showing the command that "failed". */
+.shell {
+	margin: 10px 0 6px;
+	padding: 14px 16px;
+	border: 1px solid var(--border-default);
+	border-radius: 10px;
+	background: var(--bg-panel);
+	box-shadow: 0 16px 40px -24px rgb(0 0 0 / 0.7);
+	font: 13px/1.7 var(--font-mono);
+	color: var(--fg-body);
+	overflow-x: auto;
+
+	&__line {
+		display: flex;
+		gap: 0 8px;
+		margin: 0;
+		white-space: pre;
+
+		&[data-kind="error"] {
+			color: var(--danger-fg);
+		}
+	}
+
+	&__user {
+		color: var(--syntax-function);
+	}
+
+	&__cwd {
+		color: var(--syntax-constant);
+	}
+
+	&__sigil {
+		color: var(--fg-muted);
+	}
+
+	&__command {
+		color: var(--fg-default);
+	}
+
+	&__cursor {
+		align-self: center;
+		width: 7px;
+		height: 1.15em;
+		background: var(--accent);
+		animation: blink 1.1s steps(1) infinite;
+
+		@media (prefers-reduced-motion: reduce) {
+			animation: none;
+		}
+	}
+}
+
+.actions {
+	@include row;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.stack {
+	margin-top: 8px;
+	font-size: 13px;
+	color: var(--fg-muted);
+
+	summary {
+		cursor: pointer;
+		font-family: var(--font-mono);
+	}
+
+	pre {
+		max-height: 18rem;
+		margin: 10px 0 0;
+		padding: 12px 14px;
+		overflow: auto;
+		border: 1px solid var(--border-subtle);
+		border-radius: 8px;
+		background: var(--bg-panel);
+		font: 12px/1.55 var(--font-mono);
+		color: var(--fg-secondary);
+	}
+}
+
+@keyframes blink {
+	50% {
+		opacity: 0;
+	}
+}

@@ -4,22 +4,30 @@
 	"scripts": {
 		"dev": "vp dev",
 		"build": "vp build",
-		"typecheck": "bun run typegen && tsc --noEmit",
+		"typecheck": "bun run typegen && tsc -b",
 		"preview": "bun run build && vp preview",
 		"deploy": "bun run build && wrangler deploy",
-		"typegen": "wrangler types --env-interface CloudflareBindings"
+		"typegen": "wrangler types --env-interface CloudflareBindings -c wrangler.json -c ../alerts/wrangler.json -c ../db/wrangler.json",
+		"test": "bun test tests"
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "catalog:",
 		"@aws-sdk/s3-request-presigner": "catalog:",
-		"hono": "catalog:"
+		"clog": "workspace:*",
+		"db": "workspace:*",
+		"exifr": "catalog:",
+		"gallery-ui": "workspace:*",
+		"hono": "catalog:",
+		"kysely": "catalog:",
+		"kysely-d1": "catalog:"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "catalog:",
 		"@types/node": "catalog:",
 		"vite": "catalog:",
 		"vite-plus": "catalog:",
-		"wrangler": "catalog:"
+		"wrangler": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {}
 }

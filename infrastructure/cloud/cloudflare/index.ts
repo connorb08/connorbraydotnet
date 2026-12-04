@@ -4,6 +4,7 @@ import {
 	DnsRecord,
 	getAccountApiTokenPermissionGroupsList,
 	getZone,
+	R2Bucket,
 } from "@pulumi/cloudflare";
 import { Config, secret } from "@pulumi/pulumi";
 import { TypedStackReference } from "inf-shared/stack-ref";
@@ -100,6 +101,16 @@ const accountToken = new AccountToken(
 	{},
 );
 
+/**
+ * The gallery worker's photo storage (`services/gallery/wrangler.json`): `gallery` in
+ * production, `gallery-preview` for `wrangler dev --remote`. Protected, since deleting a
+ * bucket would take every photo with it.
+ */
+const galleryBuckets = ["gallery", "gallery-preview"].map(
+	(name) => new R2Bucket(name, { accountId: zone.account.id, name }, { protect: true }),
+);
+
 export const authentikRecordId = dnsRecord.id;
+export const galleryBucketNames = galleryBuckets.map((bucket) => bucket.name);
 export const brayRecordIds = brayRecords.map((record) => record.id);
 export const certManagerToken = secret(accountToken.value);

@@ -8,6 +8,6 @@ export default defineConfig({
 		// https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
 		clearMocks: false,
 		environment: "jsdom",
-		include: ["utils/**/*.spec.ts"],
+		include: ["utils/**/*.spec.ts", "components/**/*.spec.ts"],
 	},
 });

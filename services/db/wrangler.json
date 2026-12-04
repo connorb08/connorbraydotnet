@@ -12,6 +12,21 @@
 	},
 	"preview_urls": false,
 	"workers_dev": false,
+	// One Migrator instance runs D1 migrations once per deploy (src/migrator.ts).
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "MIGRATOR",
+				"class_name": "Migrator"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["Migrator"]
+		}
+	],
 	"d1_databases": [
 		{
 			"binding": "DB",
@@ -21,6 +36,14 @@
 	],
 	"env": {
 		"test": {
+			"durable_objects": {
+				"bindings": [
+					{
+						"name": "MIGRATOR",
+						"class_name": "Migrator"
+					}
+				]
+			},
 			"d1_databases": [
 				{
 					"binding": "DB",

@@ -1,21 +1,26 @@
 import { $ } from "bun";
+import { consoleSink, createLogger } from "clog";
 import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import process from "node:process";
 
+const log = createLogger({
+	level: process.env.DEBUG ? "Debug" : "Information",
+	sinks: [consoleSink({ format: "text" })],
+});
+
 //#region setup
 const IS_PROD = process.env.NODE_ENV === "production";
-const BUCKET_NAME = IS_PROD
-	? ("connorbray-net" as const)
-	: ("connorbray-net-preview" as const);
+// Matches `r2_buckets` in wrangler.json.
+const BUCKET_NAME = IS_PROD ? ("content" as const) : ("content-preview" as const);
 const currentDirectory = import.meta.dir;
 const seedDirectory = join(currentDirectory, "seed");
 const persistDirectory = join(currentDirectory, "../../", ".wrangler", "state");
-console.log(persistDirectory);
+log.debug("Wrangler state directory", { persistDirectory });
 //#endregion
 
 //#region seeding
-console.log("Seeding content manager...");
+log.info("Seeding content manager…");
 
 const filePaths = await readdir(seedDirectory, {
 	recursive: true,
@@ -36,9 +41,10 @@ const result = await Promise.allSettled(
 		const fileObject = Bun.file(file);
 		const contentType = fileObject.type;
 		try {
-			const command = `wrangler r2 object put ${destinationPath} -f ${sourcePath} --content-type ${contentType} --persist-to ${persistDirectory} ${IS_PROD ? "--remote" : "--local"}`;
-			console.log(command);
-			await $`${command}`.quiet();
+			const target = IS_PROD ? "--remote" : "--local";
+			log.info("Uploading", { destination: destinationPath, contentType, target });
+			// Each interpolation is passed as its own argument; a single command string would not be.
+			await $`wrangler r2 object put ${destinationPath} -f ${sourcePath} --content-type ${contentType} --persist-to ${persistDirectory} ${target}`.quiet();
 			return file;
 		} catch {
 			return Promise.reject(file);
@@ -46,7 +52,7 @@ const result = await Promise.allSettled(
 	}),
 );
 
-console.log("Seeding complete.");
+log.info("Seeding complete.");
 //#endregion
 
 //#region reporting
@@ -57,10 +63,10 @@ for (const res of result) {
 	if (res.status === "fulfilled") {
 		uploadedFiles.push(res.value);
 	} else {
-		console.error("Upload failed:", res.reason);
+		log.error("Upload failed", { file: res.reason });
 	}
 }
 
-console.log("Uploaded files:", uploadedFiles);
+log.info("Uploaded files", { files: uploadedFiles });
 
 //#endregion

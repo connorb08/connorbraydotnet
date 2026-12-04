@@ -1,0 +1,8 @@
+{
+	"name": "gallery-ui",
+	"targets": {
+		"lint": {},
+		"format:check": {},
+		"format:write": {}
+	}
+}

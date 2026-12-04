@@ -1,0 +1,25 @@
+{
+	"extends": "./tsconfig.json",
+	"include": ["src/**/*.ts", "src/**/*.tsx", "worker-configuration.d.ts"],
+	"compilerOptions": {
+		"tsBuildInfoFile": ".tsbuildinfo/tsconfig.app.tsbuildinfo",
+		"lib": ["ESNext"],
+		"jsx": "react-jsx",
+		"jsxImportSource": "hono/jsx",
+		"types": ["./worker-configuration.d.ts", "node"]
+	},
+	"references": [
+		{
+			"path": "../db/tsconfig.app.json"
+		},
+		{
+			"path": "../../packages/gallery/tsconfig.lib.json"
+		},
+		{
+			"path": "../../packages/clog/tsconfig.lib.json"
+		},
+		{
+			"path": "../alerts/tsconfig.app.json"
+		}
+	]
+}

@@ -1,42 +1,44 @@
-import type { LogFormat, LogLevel } from "./config";
+import type { ClogConfig, LogFields, LogLevel } from "./config";
 
-type ILogger = {
-	// Properties
+/**
+ * Extra context for one record. An `Error` (or an object with an `error` field holding one)
+ * is serialized into the record's `error`.
+ */
+type LogContext = LogFields | Error;
+
+type LogMethod = (message: string, context?: LogContext) => void;
+
+type ILogger = Readonly<{
+	/** The minimum level this logger records. */
 	level: LogLevel;
-	format: LogFormat;
+	/** Whether a record at `level` would be recorded. */
+	enabled: (level: LogLevel) => boolean;
 
-	// Methods
-	/**
-	 * Logs a message at the critical level.
-	 * This is used for critical errors that cause the application to terminate.
-	 * @param args Arguments to log at the critical level.
-	 */
-	logCritical(...args: unknown[]): void;
-	/**
-	 * Logs an error message at the error level.
-	 * @param args Arguments to log at the error level.
-	 */
-	logError(...args: unknown[]): void;
-	/**
-	 * Logs a warning message at the warn level.
-	 * @param args Arguments to log at the warn level.
-	 */
-	logWarning(...args: unknown[]): void;
-	/**
-	 * Logs a message at the info level.
-	 * @param args Arguments to log at the info level.
-	 */
-	logInformation(...args: unknown[]): void;
-	/**
-	 * Logs a debug message at the debug level.
-	 * @param args Arguments to log at the debug level.
-	 */
-	logDebug(...args: unknown[]): void;
-	/**
-	 * Logs a trace message at the trace level.
-	 * @param args Arguments to log at the trace level.
-	 */
-	logTrace(...args: unknown[]): void;
-} & {};
+	log: (level: Exclude<LogLevel, "None">, message: string, context?: LogContext) => void;
+	critical: LogMethod;
+	error: LogMethod;
+	warn: LogMethod;
+	info: LogMethod;
+	debug: LogMethod;
+	trace: LogMethod;
 
-export type { ILogger };
+	/** A logger with extra fields on every record (merged over this one's). */
+	child: (fields: LogFields, overrides?: Partial<ClogConfig>) => ILogger;
+	/** A logger with some config replaced, e.g. `{ waitUntil }` per request. */
+	with: (overrides: Partial<ClogConfig>) => ILogger;
+
+	/** @deprecated Use `critical`. Arguments are joined into the message. */
+	logCritical: (...args: unknown[]) => void;
+	/** @deprecated Use `error`. */
+	logError: (...args: unknown[]) => void;
+	/** @deprecated Use `warn`. */
+	logWarning: (...args: unknown[]) => void;
+	/** @deprecated Use `info`. */
+	logInformation: (...args: unknown[]) => void;
+	/** @deprecated Use `debug`. */
+	logDebug: (...args: unknown[]) => void;
+	/** @deprecated Use `trace`. */
+	logTrace: (...args: unknown[]) => void;
+}>;
+
+export type { ILogger, LogContext, LogMethod };

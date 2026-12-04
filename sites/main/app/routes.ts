@@ -21,6 +21,9 @@ const routeConfig = [
 		},
 	]),
 	route("/cdn/*", "routes/cdn.ts"),
+	// The gallery's next pages (JSON) and its photo files, from the gallery worker.
+	route("/gallery/photos", "routes/gallery/photos.ts"),
+	route("/photos/*", "routes/photos.ts"),
 ] satisfies RouteConfig;
 
 export default routeConfig;

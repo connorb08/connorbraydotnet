@@ -1,5 +1,6 @@
 import type { Kysely } from "kysely";
 import type { Migration, MigrationProvider } from "kysely/migration";
+import { log } from "./log";
 import { migrationLoaders } from "./migrations";
 
 type MigrationModule = {
@@ -56,12 +57,12 @@ export async function RunMigrations(db: Kysely<MigrationDatabase>): Promise<void
 					.values({ name: migrationName, timestamp: new Date().toISOString() })
 					.execute();
 
-				console.log(`[database] migration ${migrationName}: Success`);
+				log.info("Migration applied", { migration: migrationName });
 			},
 			Promise.resolve(),
 		);
 	} catch (error) {
-		console.error("Error setting up database schema:", error);
+		log.error("Couldn't set up the database schema", { error });
 		throw error;
 	}
 }
@@ -71,79 +72,40 @@ export async function RollbackMigration(
 	n: number | undefined = 1,
 ): Promise<void> {
 	try {
-		const migrationDb = db;
 		const migrations = await migrationProvider.getMigrations();
 
-		await db.transaction().execute(async (trx) => {
-			const completedMigrations = await trx
-				.selectFrom("migrations")
-				.select("name")
-				.orderBy("timestamp", "desc")
-				.limit(n ?? 1)
-				.execute();
+		// D1 has no interactive transactions, so each step runs on its own: a migration's
+		// record is deleted only after its `down` succeeds, and a failure stops the loop.
+		const completedMigrations = await db
+			.selectFrom("migrations")
+			.select("name")
+			.orderBy("timestamp", "desc")
+			.orderBy("name", "desc")
+			.limit(n ?? 1)
+			.execute();
 
-			if (completedMigrations.length === 0) {
-				console.log("[database] no migrations to roll back");
-				return;
+		if (completedMigrations.length === 0) {
+			log.info("No migrations to roll back");
+			return;
+		}
+
+		for (const { name } of completedMigrations) {
+			const migration = migrations[name];
+			if (!migration?.down) {
+				throw new Error(`Migration ${name} does not have a down function`);
 			}
 
-			for (const { name } of completedMigrations) {
-				const migration = migrations[name];
-				if (!migration?.down) {
-					throw new Error(`Migration ${name} does not have a down function`);
-				}
+			// oxlint-disable-next-line no-await-in-loop -- Migrations must roll back in order.
+			await migration.down(db);
+			// oxlint-disable-next-line no-await-in-loop -- Delete the record only after rollback completes.
+			await db.deleteFrom("migrations").where("name", "=", name).execute();
 
-				// oxlint-disable-next-line no-await-in-loop -- Migrations must roll back in order.
-				await migration.down(db);
-				// oxlint-disable-next-line no-await-in-loop -- Delete the record only after rollback completes.
-				await migrationDb.deleteFrom("migrations").where("name", "=", name).execute();
+			log.info("Migration rolled back", { migration: name });
+		}
 
-				console.log(`[database] rolled back migration ${name}: Success`);
-			}
-		});
-
-		// const completedMigrations = await migrationDb
-		// 	.selectFrom("migrations")
-		// 	.select("name")
-		// 	.orderBy("timestamp", "desc")
-		// 	.limit(n ?? 1)
-		// 	.execute();
-
-		// if (completedMigrations.length === 0) {
-		// 	console.log("[database] no migrations to roll back");
-		// 	return;
-		// }
-
-		// for (const { name } of completedMigrations) {
-		// 	const migration = migrations[name];
-		// 	if (!migration?.down) {
-		// 		throw new Error(`Migration ${name} does not have a down function`);
-		// 	}
-
-		// 	// biome-ignore lint/performance/noAwaitInLoops: migrations must be rolled back in order
-		// 	await migration.down(db);
-		// 	await migrationDb.deleteFrom("migrations").where("name", "=", name).execute();
-
-		// 	console.log(`[database] rolled back migration ${name}: Success`);
-		// }
-
-		// biome-ignore lint/style/noNonNullAssertion: already checked length
-		// const lastMigrationName = completedMigrations[0]!.name;
-		// const migration = migrations[lastMigrationName];
-
-		// if (!migration?.down) {
-		// 	throw new Error(`Migration ${lastMigrationName} does not have a down function`);
-		// }
-
-		// await migration.down(db);
-		// await migrationDb
-		// 	.deleteFrom("migrations")
-		// 	.where("name", "=", lastMigrationName)
-		// 	.execute();
-
-		console.log(`[database] rolled back ${n ?? 1} migration(s): Success`);
+		log.info("Rollback finished", { count: n ?? 1 });
 	} catch (error) {
-		console.error("Error rolling back migration:", error);
+		log.error("Rollback failed", { error });
 		throw error;
 	}
 }

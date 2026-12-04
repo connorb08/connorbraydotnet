@@ -16,8 +16,8 @@
 		Consolas, monospace;
 
 	/* Corner radius, named by role */
-	--radius-part: 3px; /* checkbox, menu/select/combobox items, buttons inside inputs */
-	--radius-control: 2px; /* buttons, inputs, select and combobox triggers */
+	--radius-part: 4px; /* checkbox, menu/select/combobox items, buttons inside inputs */
+	--radius-control: 5px; /* buttons, inputs, select and combobox triggers */
 	--radius-surface: 6px; /* menus, popovers, tooltips, alerts, cards */
 	--radius-dialog: 8px; /* dialogs */
 	--radius-badge: var(--radius-control);

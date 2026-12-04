@@ -1,14 +1,13 @@
-import type { Route } from "./+types/migrate";
+import type { Route } from "./+types/rollback";
 import { env } from "cloudflare:workers";
-import { useCallback } from "react";
-import { useFetcher } from "react-router";
+import { log } from "~/log.server";
 
 type MigrationResult = {
 	error: boolean;
 	message: string;
 };
 
-export async function action(_: Route.ComponentProps): Promise<MigrationResult> {
+export async function action(_: Route.ActionArgs): Promise<MigrationResult> {
 	try {
 		using result = await env.DB.RollbackMigration();
 		if (result.error) {
@@ -19,30 +18,7 @@ export async function action(_: Route.ComponentProps): Promise<MigrationResult> 
 			message: result.data ?? "Rollback didn't fail but didn't return a message.",
 		};
 	} catch (error) {
-		console.error("Error calling RPC:", error);
+		log.error("Rollback RPC failed", { error });
 		return { error: true, message: "Rollback failed." };
 	}
-}
-
-export function useRollbackButton() {
-	const fetcher = useFetcher<typeof action>();
-	const pending = fetcher.state !== "idle";
-	const error = pending ? false : (fetcher.data?.error ?? false);
-	const message = pending ? "" : (fetcher.data?.message ?? "");
-
-	const handleClick = useCallback(() => {
-		void fetcher.submit(null, { method: "post", action: "/db/rollback" });
-	}, [fetcher]);
-
-	return {
-		error,
-		message,
-		Button: () => (
-			<div className="px-2 py-1 outline rounded max-w-fit">
-				<button type="button" disabled={pending} onClick={handleClick}>
-					{pending ? "Running..." : "Rollback Last Migration"}
-				</button>
-			</div>
-		),
-	};
 }

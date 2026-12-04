@@ -1,76 +1,78 @@
+// Semantic aliases onto the active theme package tokens (One Monokai Darker).
+
 // Background
-$background: var(--md-sys-color-background);
-$onBackground: var(--md-sys-color-on-background);
+$background: var(--bg-canvas);
+$onBackground: var(--fg-body);
 
 // Colors
-$primary: var(--md-sys-color-primary);
-$secondary: var(--md-sys-color-secondary);
-$tertiary: var(--md-sys-color-tertiary);
-$error: var(--md-sys-color-error);
+$primary: var(--accent);
+$secondary: var(--palette-cyan);
+$tertiary: var(--palette-green);
+$error: var(--danger);
 
 // On Colors
-$onPrimary: var(--md-sys-color-on-primary);
-$onSecondary: var(--md-sys-color-on-secondary);
-$onTertiary: var(--md-sys-color-on-tertiary);
-$onError: var(--md-sys-color-on-error);
+$onPrimary: var(--fg-on-accent);
+$onSecondary: var(--fg-on-accent);
+$onTertiary: var(--fg-on-accent);
+$onError: var(--fg-bright);
 
 // Fixed Colors
-$primaryFixed: var(--md-sys-color-primary-fixed);
-$secondaryFixed: var(--md-sys-color-secondary-fixed);
-$tertiaryFixed: var(--md-sys-color-tertiary-fixed);
+$primaryFixed: var(--accent-subtle);
+$secondaryFixed: var(--info-subtle);
+$tertiaryFixed: var(--success-subtle);
 
 // On Fixed Colors
-$onPrimaryFixed: var(--md-sys-color-on-primary-fixed);
-$onSecondaryFixed: var(--md-sys-color-on-secondary-fixed);
-$onTertiaryFixed: var(--md-sys-color-on-tertiary-fixed);
-$onPrimaryFixedVariant: var(--md-sys-color-on-primary-fixed-variant);
-$onSecondaryFixedVariant: var(--md-sys-color-on-secondary-fixed-variant);
-$onTertiaryFixedVariant: var(--md-sys-color-on-tertiary-fixed-variant);
+$onPrimaryFixed: var(--fg-default);
+$onSecondaryFixed: var(--fg-default);
+$onTertiaryFixed: var(--fg-default);
+$onPrimaryFixedVariant: var(--fg-secondary);
+$onSecondaryFixedVariant: var(--fg-secondary);
+$onTertiaryFixedVariant: var(--fg-secondary);
 
 // Container Colors
-$primaryContainer: var(--md-sys-color-primary-container);
-$secondaryContainer: var(--md-sys-color-secondary-container);
-$tertiaryContainer: var(--md-sys-color-tertiary-container);
-$errorContainer: var(--md-sys-color-error-container);
+$primaryContainer: var(--bg-panel);
+$secondaryContainer: var(--bg-raised);
+$tertiaryContainer: var(--bg-raised);
+$errorContainer: var(--danger-subtle);
 
 // On Container Colors
-$onPrimaryContainer: var(--md-sys-color-on-primary-container);
-$onSecondaryContainer: var(--md-sys-color-on-secondary-container);
-$onTertiaryContainer: var(--md-sys-color-on-tertiary-container);
-$onErrorContainer: var(--md-sys-color-on-error-container);
+$onPrimaryContainer: var(--fg-default);
+$onSecondaryContainer: var(--fg-default);
+$onTertiaryContainer: var(--fg-default);
+$onErrorContainer: var(--danger-fg);
 
 // Surface Colors
-$surface: var(--md-sys-color-surface);
-$surfaceContainer: var(--md-sys-color-surface-container);
-$surfaceContainerLowest: var(--md-sys-color-surface-container-lowest);
-$surfaceContainerLow: var(--md-sys-color-surface-container-low);
-$surfaceContainerHigh: var(--md-sys-color-surface-container-high);
-$surfaceContainerHighest: var(--md-sys-color-surface-container-highest);
-$surfaceDim: var(--md-sys-color-surface-dim);
-$surfaceBright: var(--md-sys-color-surface-bright);
-$surfaceVariant: var(--md-sys-color-surface-variant);
-$surfaceTint: var(--md-sys-color-surface-tint);
+$surface: var(--bg-canvas);
+$surfaceContainer: var(--bg-canvas);
+$surfaceContainerLowest: var(--bg-sunken);
+$surfaceContainerLow: var(--bg-panel);
+$surfaceContainerHigh: var(--bg-raised);
+$surfaceContainerHighest: var(--bg-active);
+$surfaceDim: var(--bg-sunken);
+$surfaceBright: var(--bg-hover);
+$surfaceVariant: var(--bg-raised);
+$surfaceTint: var(--accent);
 
 // On Surface Colors
-$onSurface: var(--md-sys-color-on-surface);
-$onSurfaceVariant: var(--md-sys-color-on-surface-variant);
+$onSurface: var(--fg-default);
+$onSurfaceVariant: var(--fg-secondary);
 
 // Outline Colors
-$outline: var(--md-sys-color-outline);
-$outlineVariant: var(--md-sys-color-outline-variant);
+$outline: var(--border-default);
+$outlineVariant: var(--border-subtle);
 
 // Shadow Colors
-$shadow: var(--md-sys-color-shadow);
+$shadow: rgb(0 0 0 / 0.45);
 
 // Scrim
-$scrim: var(--md-sys-color-scrim);
+$scrim: var(--bg-overlay);
 
 // Inverse Colors
-$inversePrimary: var(--md-sys-color-inverse-primary);
-$inverseSurface: var(--md-sys-color-inverse-surface);
-$inverseOnSurface: var(--md-sys-color-inverse-on-surface);
+$inversePrimary: var(--accent-hover);
+$inverseSurface: var(--fg-default);
+$inverseOnSurface: var(--bg-sunken);
 
 // Dim Colors
-$primaryFixedDim: var(--md-sys-color-primary-fixed-dim);
-$secondaryFixedDim: var(--md-sys-color-secondary-fixed-dim);
-$tertiaryFixedDim: var(--md-sys-color-tertiary-fixed-dim);
+$primaryFixedDim: var(--accent-border);
+$secondaryFixedDim: var(--info-border);
+$tertiaryFixedDim: var(--success-border);

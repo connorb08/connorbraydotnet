@@ -1,0 +1,5 @@
+[tools]
+agy = "1.5.20"
+
+[tool_alias]
+agy = "aqua:google-antigravity/antigravity-cli"

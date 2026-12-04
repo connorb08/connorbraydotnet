@@ -42,16 +42,10 @@
 			"path": "./services/content-manager"
 		},
 		{
-			"path": "./services/database"
-		},
-		{
 			"path": "./services/gallery"
 		},
 		{
 			"path": "./services/web-schemas"
-		},
-		{
-			"path": "./services/message-queue"
 		},
 		{
 			"path": "./services/db"

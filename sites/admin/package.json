@@ -4,17 +4,25 @@
 	"type": "module",
 	"scripts": {
 		"build": "react-router build",
-		"typegen": "wrangler types -c wrangler.json -c ../../services/db/wrangler.json -c wrangler.json -c ../../services/content-manager/wrangler.json && react-router typegen",
+		"typegen": "wrangler types -c wrangler.json -c ../../services/db/wrangler.json -c wrangler.json -c ../../services/content-manager/wrangler.json -c ../../services/gallery/wrangler.json && react-router typegen",
 		"deploy": "bun run build && wrangler deploy",
 		"dev": "react-router dev",
 		"preview": "bun run build && vp preview",
 		"typecheck": "bun typegen && react-router typegen && tsc -b"
 	},
+	"dependencies": {
+		"clog": "workspace:*",
+		"components": "workspace:*",
+		"gallery-ui": "workspace:*",
+		"themes": "workspace:*"
+	},
 	"devDependencies": {
 		"@tailwindcss/vite": "catalog:",
 		"@vitejs/plugin-rsc": "catalog:",
 		"tailwindcss": "catalog:",
-		"vite-plus": "catalog:"
+		"vite": "catalog:",
+		"vite-plus": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"@cloudflare/vite-plugin": "catalog:",

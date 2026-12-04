@@ -1,0 +1,28 @@
+/*
+ * Fills the (positioned) parent behind the image. No CSS blur: a live filter on every tile is
+ * repainted as you scroll and while each photo fades in, which drops frames. Pass a placeholder
+ * that's already soft (a tiny image, ideally blurred by the resizer); scaling it up smooths it.
+ */
+.placeholder {
+	position: absolute;
+	inset: 0;
+	background-position: center;
+	background-size: cover;
+	pointer-events: none;
+}
+
+.image {
+	position: relative;
+	opacity: 0;
+	transition: opacity 450ms var(--ease-out, ease-out);
+
+	&[data-loaded] {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.image {
+		transition: none;
+	}
+}

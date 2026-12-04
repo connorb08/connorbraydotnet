@@ -15,5 +15,12 @@
 	"peerDependencies": {
 		"typescript": "catalog:",
 		"wrangler": "catalog:"
+	},
+	"dependencies": {
+		"clog": "workspace:*"
+	},
+	"devDependencies": {
+		"vite": "catalog:",
+		"vitest": "catalog:"
 	}
 }

@@ -4,7 +4,13 @@
 	"compilerOptions": {
 		"tsBuildInfoFile": ".tsbuildinfo/tsconfig.lib.tsbuildinfo",
 		"jsx": "react-jsx",
-		"types": ["@types/css-modules"]
+		"lib": ["ESNext", "DOM", "DOM.Iterable"],
+		"types": ["@types/css-modules"],
+		"plugins": [
+			{
+				"name": "typescript-plugin-css-modules"
+			}
+		]
 	},
 	"references": [
 		{
