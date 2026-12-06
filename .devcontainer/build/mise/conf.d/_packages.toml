@@ -23,7 +23,6 @@
 "apt:nano" = "latest"
 "apt:netcat-openbsd" = "latest"
 "apt:openssh-client" = "latest"
-"apt:pass" = "latest"
 "apt:psmisc" = "latest"
 "apt:python3-venv" = "latest"
 "apt:python3" = "latest"

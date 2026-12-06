@@ -1,0 +1,9 @@
+devpod
+
+chezmoi
+
+mise dotfiles
+
+mise sync dotfiles
+
+OrbStack

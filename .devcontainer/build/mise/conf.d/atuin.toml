@@ -1,0 +1,5 @@
+[tools.atuin]
+version = "18.26.0"
+
+[tool_alias]
+atuin = "aqua:atuinsh/atuin"

@@ -1,3 +1,6 @@
 .mise/
 .env
 /home/
+compose.host.yaml
+compose.override.yaml
+devenv.json

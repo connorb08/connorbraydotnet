@@ -4,5 +4,6 @@ set -euo pipefail
 DEFAULTS_DIR="/usr/local/share/devenv/config-defaults"
 
 if [[ -d "$DEFAULTS_DIR" ]]; then
-  cp -rn "$DEFAULTS_DIR"/. /config/
+  mkdir -p "$HOME/.config"
+  cp -rn "$DEFAULTS_DIR"/. "$HOME/.config/"
 fi

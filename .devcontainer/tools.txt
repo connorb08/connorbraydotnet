@@ -1,0 +1,1 @@
+OrbStack to create linux vms on macos / replace docker desktop

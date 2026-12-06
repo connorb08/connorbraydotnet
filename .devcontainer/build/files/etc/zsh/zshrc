@@ -1,0 +1,31 @@
+# Disable Debian's first-run interactive wizard when ~/.zshrc is absent.
+zsh-newuser-install() { :; }
+
+# 1. Immutable system/image defaults (always updated on image rebuild)
+if [[ -d /etc/zsh/zshrc.d ]]; then
+  for _zf in /etc/zsh/zshrc.d/*.zsh(N); do
+    [[ -r "$_zf" ]] && source "$_zf"
+  done
+  unset _zf
+fi
+
+# 2. Persistent user overrides (stored on the devenv-home volume)
+if [[ -d "${XDG_CONFIG_HOME:-$HOME/.config}/zshrc.d" ]]; then
+  for _zf in "${XDG_CONFIG_HOME:-$HOME/.config}"/zshrc.d/*.zsh(N); do
+    [[ -r "$_zf" ]] && source "$_zf"
+  done
+  unset _zf
+fi
+
+# 3. Optional workspace devcontainer overrides
+if [[ -n "${WORKSPACE_PATH:-}" && -d "$WORKSPACE_PATH/.devcontainer/.zshrc.d" ]]; then
+  for _zf in "$WORKSPACE_PATH"/.devcontainer/.zshrc.d/*.zsh(N); do
+    [[ -r "$_zf" ]] && source "$_zf"
+  done
+  unset _zf
+fi
+
+# 4. Atuin (loaded last so preexec/precmd hooks wrap cleanly)
+if [[ -o interactive ]] && (( $+commands[atuin] )); then
+  eval "$(atuin init zsh --disable-up-arrow)"
+fi

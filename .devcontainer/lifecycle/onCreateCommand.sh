@@ -11,7 +11,8 @@ error_handler() {
 
 trap 'error_handler ${LINENO} "${BASH_COMMAND}"' ERR
 
-sudo chown -R "$(id -u):$(id -g)" /commandhistory
-chmod 700 /commandhistory
-touch /commandhistory/.bash_history
-chmod 600 /commandhistory/.bash_history
+hist_dir="${XDG_STATE_HOME:-$HOME/.local/state}/bash"
+mkdir -p "$hist_dir"
+chmod 700 "$hist_dir"
+touch "$hist_dir/history"
+chmod 600 "$hist_dir/history"

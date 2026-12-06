@@ -1,0 +1,43 @@
+volumes:
+  - type: bind
+    source: ..
+    target: /workspace/${WORKSPACE_NAME:-connorbraydotnet}
+  - type: bind
+    source: ${HOME}/config-sync/dotfiles/fnox
+    target: /config/fnox
+    read_only: true
+  - type: bind
+    source: ${HOME}/.config/gopass
+    target: /config/gopass
+  - type: bind
+    source: ${HOME}/.local/share/gopass
+    target: /share/gopass
+  - type: bind
+    source: /var/run/docker.sock
+    target: /var/run/docker.sock
+  - type: volume
+    source: devenv-cache
+    target: /cache
+  - type: volume
+    source: devenv-config
+    target: /config
+  - type: volume
+    source: devenv-dotnet
+    target: /share/dotnet-root
+  - type: bind
+    source: ${HOME:-${USERPROFILE}}/.kube
+    target: /config/kube
+    read_only: true
+  - type: volume
+    source: devenv-bash-history
+    target: /commandhistory
+
+volumes:
+  devenv-cache:
+    name: devenv-cache
+  devenv-config:
+    name: devenv-config
+  devenv-dotnet:
+    name: devenv-dotnet
+  devenv-bash-history:
+    name: devenv-bash-history

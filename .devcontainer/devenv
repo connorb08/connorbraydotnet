@@ -1,0 +1,392 @@
+#!/usr/bin/env bash
+# Multi-user launcher for the devenv container (WSL2, macOS, Linux).
+#
+# - Reads optional local config from `.devcontainer/devenv.json` (see
+#   `devenv.example.json` and `devenv.schema.json` for schema/autocomplete).
+# - Auto-detects host OS (WSL2 WSLg, macOS SSH agent, Linux SSH/GPG sockets).
+# - Auto-detects standard host configs and writes a gitignored `compose.host.yaml`
+#   ONLY for paths that actually exist on this host.
+# - Automatically includes `compose.override.yaml` (gitignored) for advanced
+#   raw Docker Compose overrides (e.g. GPU deploy, custom networks).
+#
+# Usage:
+#   ./devenv prepare   Generate compose.host.yaml for this host (used by devcontainer.json)
+#   ./devenv up        Start/update the container and run postStart hooks
+#   ./devenv shell     Open an interactive login shell inside the container
+#   ./devenv update    Pull latest image and recreate the container
+#   ./devenv down      Stop and remove the container (volumes are preserved)
+#   ./devenv config    Print the resolved Docker Compose configuration
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WORKSPACE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+export WORKSPACE_NAME="${WORKSPACE_NAME:-$(basename "$WORKSPACE_DIR")}"
+
+CONFIG_FILE="$SCRIPT_DIR/devenv.json"
+HOST_OVERLAY="$SCRIPT_DIR/compose.host.yaml"
+
+detect_os() {
+  if [[ -n "${WSL_DISTRO_NAME:-}" ]] || grep -qiE '(microsoft|wsl)' /proc/version 2>/dev/null; then
+    echo "wsl"
+  elif [[ "$(uname -s)" == "Darwin" ]]; then
+    echo "macos"
+  else
+    echo "linux"
+  fi
+}
+
+generate_host_overlay() {
+  local os="$1"
+  local gpg_sock=""
+  if [[ "$os" != "macos" ]] && command -v gpgconf >/dev/null 2>&1; then
+    gpg_sock="$(gpgconf --list-dirs agent-extra-socket 2>/dev/null || true)"
+  fi
+
+  DEVENV_OS="$os" \
+  DEVENV_CONFIG_FILE="$CONFIG_FILE" \
+  DEVENV_HOST_OVERLAY="$HOST_OVERLAY" \
+  DEVENV_GPG_SOCK="$gpg_sock" \
+  python3 - <<'PY'
+import json
+import os
+import stat
+import sys
+
+os_name = os.environ["DEVENV_OS"]
+config_file = os.environ["DEVENV_CONFIG_FILE"]
+overlay_file = os.environ["DEVENV_HOST_OVERLAY"]
+gpg_sock = os.environ.get("DEVENV_GPG_SOCK", "")
+home = os.path.expanduser("~")
+
+cfg = {}
+if os.path.isfile(config_file):
+    try:
+        with open(config_file, "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+    except Exception as e:
+        print(f"Error parsing {config_file}: {e}", file=sys.stderr)
+        sys.exit(1)
+
+hm = cfg.get("hostMounts") or {}
+mounts_enabled = hm.get("enabled", True)
+ssh_agent_enabled = hm.get("sshAgent", True)
+gpg_agent_enabled = hm.get("gpgAgent", True)
+wslg_enabled = hm.get("wslg", True)
+excluded = set(hm.get("exclude") or [])
+
+env: dict[str, str] = {}
+volumes: list[dict] = []
+
+def is_socket(path: str) -> bool:
+    try:
+        return stat.S_ISSOCK(os.stat(path).st_mode)
+    except OSError:
+        return False
+
+def add_mount(src: str, dst: str, ro: bool = False) -> None:
+    entry = {"type": "bind", "source": src, "target": dst}
+    if ro:
+        entry["read_only"] = True
+    volumes.append(entry)
+
+def add_dir(key: str, src: str, dst: str, ro: bool = False) -> None:
+    if key not in excluded and os.path.isdir(src):
+        add_mount(src, dst, ro)
+
+def add_file(key: str, src: str, dst: str, ro: bool = False) -> None:
+    if key not in excluded and os.path.isfile(src):
+        add_mount(src, dst, ro)
+
+def add_xdg_or_macos(key: str, name: str, dst: str, ro: bool = False) -> None:
+    if key in excluded:
+        return
+    xdg = os.path.join(home, ".config", name)
+    mac = os.path.join(home, "Library", "Application Support", name)
+    if os.path.isdir(xdg):
+        add_mount(xdg, dst, ro)
+    elif os_name == "macos" and os.path.isdir(mac):
+        add_mount(mac, dst, ro)
+
+# ---------------------------------------------------------------------------
+# 1. User settings from devenv.json
+# ---------------------------------------------------------------------------
+if "shell" in cfg and cfg["shell"]:
+    env["DEVENV_SHELL"] = str(cfg["shell"])
+if "enhancedShell" in cfg:
+    env["DEVENV_ENHANCED_SHELL"] = "true" if cfg["enhancedShell"] else "false"
+if "editor" in cfg and cfg["editor"]:
+    env["EDITOR"] = str(cfg["editor"])
+    env["VISUAL"] = str(cfg["editor"])
+if "timezone" in cfg and cfg["timezone"]:
+    env["TZ"] = str(cfg["timezone"])
+
+for k, v in (cfg.get("env") or {}).items():
+    env[str(k)] = str(v)
+
+# ---------------------------------------------------------------------------
+# 2. Auto-detected host configs
+# ---------------------------------------------------------------------------
+if mounts_enabled:
+    # Read-write host configs (natively editable/manageable from the container)
+    add_dir("kube",     f"{home}/.kube",                 "/home/dev/.kube")
+    add_dir("aws",      f"{home}/.aws",                  "/home/dev/.aws")
+    add_dir("gh",       f"{home}/.config/gh",            "/home/dev/.config/gh")
+    add_dir("claude",   f"{home}/.claude",               "/home/dev/.claude")
+    add_file("claude",  f"{home}/.claude.json",          "/home/dev/.claude.json")
+    add_dir("gemini",   f"{home}/.gemini",               "/home/dev/.gemini")
+    add_dir("agents",   f"{home}/.agents",               "/home/dev/.agents")
+    add_dir("fnox",     f"{home}/.config/fnox",          "/home/dev/.config/fnox")
+
+    if "gopass" not in excluded and os.path.isdir(f"{home}/.config/gopass"):
+        add_mount(f"{home}/.config/gopass", "/home/dev/.config/gopass")
+        env["GOPASS_CONFIG"] = "/home/dev/.config/gopass-container.conf"
+    add_dir("gopass",   f"{home}/.local/share/gopass",   "/home/dev/.local/share/gopass")
+
+    add_dir("nvim",     f"{home}/.config/nvim",          "/home/dev/.config/nvim")
+    add_file("vimrc",   f"{home}/.vimrc",                "/home/dev/.vimrc")
+    add_dir("git",      f"{home}/.config/git",           "/home/dev/.config/git")
+    add_file("ssh",     f"{home}/.ssh/config",           "/home/dev/.ssh/config")
+    add_file("ssh",     f"{home}/.ssh/known_hosts",      "/home/dev/.ssh/known_hosts")
+    add_dir("eza",      f"{home}/.config/eza",           "/home/dev/.config/eza")
+    add_dir("yazi",     f"{home}/.config/yazi",          "/home/dev/.config/yazi")
+    add_file("starship", f"{home}/.config/starship.toml", "/home/dev/.config/starship.toml")
+    add_dir("starship", f"{home}/.config/starship",      "/home/dev/.config/starship")
+    add_file("tmux",    f"{home}/.tmux.conf",            "/home/dev/.tmux.conf")
+    add_dir("tmux",     f"{home}/.config/tmux",          "/home/dev/.config/tmux")
+    add_dir("bat",      f"{home}/.config/bat",           "/home/dev/.config/bat")
+    add_dir("ripgrep",  f"{home}/.config/ripgrep",       "/home/dev/.config/ripgrep")
+    add_dir("fd",       f"{home}/.config/fd",            "/home/dev/.config/fd")
+    add_dir("btop",     f"{home}/.config/btop",          "/home/dev/.config/btop")
+    add_dir("atuin",    f"{home}/.config/atuin",         "/home/dev/.config/atuin")
+    add_dir("delta",    f"{home}/.config/delta",         "/home/dev/.config/delta")
+
+    add_xdg_or_macos("jj",      "jj",      "/home/dev/.config/jj")
+    add_xdg_or_macos("k9s",     "k9s",     "/home/dev/.config/k9s")
+    add_xdg_or_macos("lazygit", "lazygit", "/home/dev/.config/lazygit")
+
+    # Read-only host files (included/referenced safely without corrupting host)
+    add_file("git",   f"{home}/.gitconfig",         "/etc/devenv/host.gitconfig", ro=True)
+    add_dir("age",    f"{home}/.config/age",        "/home/dev/.config/age",      ro=True)
+    add_file("gnupg", f"{home}/.gnupg/pubring.kbx", "/home/dev/.gnupg/pubring.kbx", ro=True)
+    add_file("gnupg", f"{home}/.gnupg/trustdb.gpg", "/home/dev/.gnupg/trustdb.gpg", ro=True)
+
+# ---------------------------------------------------------------------------
+# 3. OS-specific host integrations (WSLg, SSH agent, GPG agent)
+# ---------------------------------------------------------------------------
+if os_name == "wsl" and wslg_enabled:
+    env.setdefault("DISPLAY", os.environ.get("DISPLAY") or ":0")
+    env.setdefault("WAYLAND_DISPLAY", os.environ.get("WAYLAND_DISPLAY") or "wayland-0")
+    env.setdefault("XDG_RUNTIME_DIR", "/mnt/wslg/runtime-dir")
+    env.setdefault("PULSE_SERVER", "/mnt/wslg/PulseServer")
+    if os.path.isdir("/tmp/.X11-unix"):
+        add_mount("/tmp/.X11-unix", "/tmp/.X11-unix")
+    if os.path.isdir("/mnt/wslg"):
+        add_mount("/mnt/wslg", "/mnt/wslg")
+
+if ssh_agent_enabled:
+    if os_name == "macos":
+        env["SSH_AUTH_SOCK"] = "/run/host-services/ssh-auth.sock"
+        add_mount("/run/host-services/ssh-auth.sock", "/run/host-services/ssh-auth.sock")
+    else:
+        ssh_sock = os.environ.get("SSH_AUTH_SOCK", "")
+        if ssh_sock and is_socket(ssh_sock):
+            env["SSH_AUTH_SOCK"] = "/run/ssh-agent.sock"
+            add_mount(ssh_sock, "/run/ssh-agent.sock")
+
+if gpg_agent_enabled and os_name != "macos":
+    candidate = gpg_sock or f"/run/user/{os.getuid()}/gnupg/S.gpg-agent.extra"
+    if candidate and is_socket(candidate):
+        add_mount(candidate, "/home/dev/.gnupg/S.gpg-agent")
+
+# ---------------------------------------------------------------------------
+# 4. Extra personal mounts from devenv.json
+# ---------------------------------------------------------------------------
+for m in cfg.get("mounts") or []:
+    src = os.path.expanduser(m["source"])
+    dst = m["target"]
+    ro = bool(m.get("readOnly", False))
+    add_mount(src, dst, ro=ro)
+
+# ---------------------------------------------------------------------------
+# 5. Write compose.host.yaml
+# ---------------------------------------------------------------------------
+lines = [
+    "# Auto-generated by ./devenv (gitignored). Do not commit.",
+    "services:",
+    "  devenv:",
+]
+if env:
+    lines.append("    environment:")
+    for k, v in env.items():
+        lines.append(f"      {k}: {json.dumps(v)}")
+if volumes:
+    lines.append("    volumes:")
+    for v in volumes:
+        lines.append("      - type: bind")
+        lines.append(f"        source: {json.dumps(v['source'])}")
+        lines.append(f"        target: {json.dumps(v['target'])}")
+        if v.get("read_only"):
+            lines.append("        read_only: true")
+if not env and not volumes:
+    lines.append("    labels:")
+    lines.append("      devenv.host-overlay: empty")
+
+with open(overlay_file, "w", encoding="utf-8") as f:
+    f.write("\n".join(lines) + "\n")
+PY
+}
+
+compose_cmd() {
+  if docker compose version >/dev/null 2>&1; then
+    echo "docker compose"
+  elif command -v docker-compose >/dev/null 2>&1; then
+    echo "docker-compose"
+  else
+    echo "Error: neither 'docker compose' nor 'docker-compose' found." >&2
+    exit 1
+  fi
+}
+
+build_compose_args() {
+  local os="$1"
+  generate_host_overlay "$os"
+
+  COMPOSE_ARGS=(-f "$SCRIPT_DIR/compose.yaml" -f "$HOST_OVERLAY")
+
+  if [[ -f "$SCRIPT_DIR/compose.override.yaml" ]]; then
+    COMPOSE_ARGS+=(-f "$SCRIPT_DIR/compose.override.yaml")
+  fi
+}
+
+run_compose() {
+  local os
+  os="$(detect_os)"
+  build_compose_args "$os"
+  # shellcheck disable=SC2086
+  $(compose_cmd) "${COMPOSE_ARGS[@]}" "$@"
+}
+
+show_help() {
+  cat <<EOF
+devenv — launcher for the local development container (WSL2, macOS, Linux)
+
+Usage:
+  ./devenv [command] [args...]
+
+Commands:
+  shell, sh [args...]   Open an interactive login shell (default if no command given).
+                        Starts the container automatically if it is not running.
+  up [args...]          Start/update the container and run postStart lifecycle hooks.
+  down [args...]        Stop and remove the container (named volumes are preserved).
+  update                Pull the latest image, recreate the container, and run hooks.
+  prepare               Generate compose.host.yaml for this host (used by devcontainer.json).
+  config [args...]      Print the resolved Docker Compose configuration.
+  status                Show detected host OS, active config files, and container state.
+  init                  Create a local devenv.json from devenv.example.json.
+  help, -h, --help      Show this help message.
+  <compose-cmd>         Any other command is passed directly to Docker Compose
+                        (e.g. \`./devenv logs -f\`, \`./devenv ps\`, \`./devenv exec devenv ...\`).
+
+Configuration files (in .devcontainer/):
+  devenv.json             Personal user config (gitignored; copy from devenv.example.json).
+                          Includes JSON Schema autocomplete via devenv.schema.json for:
+                          shell, enhancedShell, editor, timezone, hostMounts, env, mounts.
+  compose.override.yaml   Optional raw Docker Compose overrides (gitignored; see
+                          compose.override.yaml.example for GPU, limits, sidecars).
+  compose.host.yaml       Auto-generated per-host overlay (gitignored; do not edit).
+
+Host integration:
+  - Auto-detects WSL2 (WSLg X11/Wayland/PulseAudio + SSH/GPG sockets), macOS
+    (Docker Desktop/OrbStack SSH agent socket), and Linux (SSH/GPG sockets).
+  - Auto-mounts only standard host configs that exist on this machine (~/.kube,
+    ~/.aws, ~/.config/gh, ~/.claude, ~/.gemini, ~/.config/nvim, ~/.gitconfig, etc.)
+    so Docker never creates empty root-owned directories on your host.
+  - Persists /home/dev in the \`devenv-home\` volume (preserving VS Code extensions,
+    mise globals, Neovim plugins/LSPs, shell history, and dotfiles across rebuilds).
+
+Environment variables:
+  WORKSPACE_NAME          Override the workspace folder name (default: $(basename "$WORKSPACE_DIR")).
+  DEVENV_SHELL            Override the container's default login shell (default: bash).
+  DEVENV_ENHANCED_SHELL   Alias ls/find/grep/cat/etc. to eza/fd/rg/bat/etc. (default: true).
+
+Examples:
+  ./devenv init                 # Create personal devenv.json with autocomplete
+  ./devenv                      # Start container (if needed) and open shell
+  ./devenv update               # Pull latest devenv image and recreate
+  ./devenv logs -f              # Tail container logs via Docker Compose
+EOF
+}
+
+show_status() {
+  local os state="stopped"
+  os="$(detect_os)"
+  if docker inspect -f '{{.State.Status}}' devenv >/dev/null 2>&1; then
+    state="$(docker inspect -f '{{.State.Status}}' devenv 2>/dev/null || echo unknown)"
+  fi
+
+  echo "Workspace:        $WORKSPACE_DIR (/workspace/$WORKSPACE_NAME)"
+  echo "Detected host OS: $os"
+  echo "Container state:  $state"
+  echo "Config files:"
+  echo "  - compose.yaml (base)"
+  [[ -f "$CONFIG_FILE" ]] && echo "  - devenv.json (active)" || echo "  - devenv.json (not created — run \`./devenv init\`)"
+  [[ -f "$HOST_OVERLAY" ]] && echo "  - compose.host.yaml (generated)" || echo "  - compose.host.yaml (not generated yet)"
+  [[ -f "$SCRIPT_DIR/compose.override.yaml" ]] && echo "  - compose.override.yaml (active)" || echo "  - compose.override.yaml (none)"
+}
+
+cmd="${1:-shell}"
+shift || true
+
+case "$cmd" in
+  -h|--help|help)
+    show_help
+    ;;
+  status)
+    show_status
+    ;;
+  init)
+    if [[ -f "$CONFIG_FILE" ]]; then
+      echo "$CONFIG_FILE already exists."
+    elif [[ -f "$SCRIPT_DIR/devenv.example.json" ]]; then
+      cp "$SCRIPT_DIR/devenv.example.json" "$CONFIG_FILE"
+      echo "Created $CONFIG_FILE from devenv.example.json."
+    else
+      echo "Error: $SCRIPT_DIR/devenv.example.json not found." >&2
+      exit 1
+    fi
+    ;;
+  prepare)
+    generate_host_overlay "$(detect_os)"
+    ;;
+  up)
+    run_compose up -d "$@"
+    run_compose exec devenv bash "/workspace/${WORKSPACE_NAME}/.devcontainer/lifecycle/postStart/_index.sh"
+    ;;
+  shell|sh)
+    if ! docker inspect -f '{{.State.Running}}' devenv 2>/dev/null | grep -q true; then
+      run_compose up -d
+      run_compose exec devenv bash "/workspace/${WORKSPACE_NAME}/.devcontainer/lifecycle/postStart/_index.sh"
+    fi
+    target_shell="$(docker exec devenv sh -c '
+      s="$(command -v "${DEVENV_SHELL:-}" 2>/dev/null)" || s=""
+      [ -n "$s" ] || s="$(getent passwd "$(id -un)" | cut -d: -f7)"
+      printf %s "${s:-/usr/bin/bash}"
+    ' 2>/dev/null || echo /usr/bin/bash)"
+    exec docker exec -it -e "SHELL=$target_shell" devenv "$target_shell" -l "$@"
+    ;;
+  update)
+    run_compose pull
+    run_compose up -d --force-recreate
+    run_compose exec devenv bash "/workspace/${WORKSPACE_NAME}/.devcontainer/lifecycle/postStart/_index.sh"
+    ;;
+  down)
+    run_compose down "$@"
+    ;;
+  config)
+    run_compose config "$@"
+    ;;
+  *)
+    run_compose "$cmd" "$@"
+    ;;
+esac

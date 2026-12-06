@@ -1,7 +1,4 @@
 if [[ $- == *i* ]]; then
-  HISTCONTROL=ignoreboth
-  HISTSIZE=10000
-  HISTFILESIZE=20000
   shopt -s histappend checkwinsize
 
   bind 'set completion-ignore-case on'

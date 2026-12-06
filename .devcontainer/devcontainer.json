@@ -1,44 +1,15 @@
 {
-	"image": "devenv:latest",
-	"remoteUser": "dev",
-	"workspaceMount": "source=${localWorkspaceFolder},target=/workspace/${localWorkspaceFolderBasename},type=bind",
+	"name": "devenv",
+	"dockerComposeFile": ["compose.yaml", "compose.host.yaml"],
+	"service": "devenv",
 	"workspaceFolder": "/workspace/${localWorkspaceFolderBasename}",
+	"remoteUser": "dev",
 	"overrideCommand": false,
+	"shutdownAction": "none",
+	"initializeCommand": ".devcontainer/devenv prepare",
 	"onCreateCommand": "${containerWorkspaceFolder}/.devcontainer/lifecycle/onCreateCommand.sh",
 	"postCreateCommand": "${containerWorkspaceFolder}/.devcontainer/lifecycle/postCreateCommand.sh",
 	"postStartCommand": "${containerWorkspaceFolder}/.devcontainer/lifecycle/postStart/_index.sh",
-	"runArgs": [
-		"--hostname=devenv",
-		"--name=devenv",
-		"--add-host=devenv:127.0.0.1",
-		"--network=host",
-		"--env-file=.devcontainer/container.env"
-	],
-	"mounts": [
-		// mise build cache
-		// docker build cache
-		"source=${localEnv:HOME}/config-sync/dotfiles/fnox,target=/config/fnox,type=bind,readonly",
-		"source=${localEnv:HOME}/.config/gopass,target=/config/gopass,type=bind",
-		"source=${localEnv:HOME}/.local/share/gopass,target=/share/gopass,type=bind",
-		"type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock",
-		"type=volume,source=devenv-cache,target=/cache",
-		"type=volume,source=devenv-config,target=/config",
-		"type=volume,source=devenv-dotnet,target=/share/dotnet-root",
-		"type=bind,source=${localEnv:HOME}${localEnv:USERPROFILE}/.kube,target=/config/kube,readonly",
-		"type=volume,source=${devcontainerId}-bash-history,target=/commandhistory"
-		// "type=bind,source=${localEnv:HOME}${localEnv:USERPROFILE}/.gnupg/pubring.kbx,target=/home/vscode/.gnupg/pubring.kbx,readonly",
-		// "type=bind,source=/run/user/1000/gnupg/S.gpg-agent.extra,target=/home/vscode/.gnupg/S.gpg-agent"
-	],
-	"containerEnv": {
-		"DOCKER_HOST": "unix:///var/run/docker.sock",
-		"KUBECONFIG": "/config/kube/config",
-		"NODE_VERSION": "26.3.0",
-		"XDG_DATA_HOME": "/share",
-		"WORKSPACE_PATH": "${containerWorkspaceFolder}",
-		"GOPASS_CONFIG": "/config/gopass-container.conf",
-		"VAULT_ADDR": "http://127.0.0.1:8100",
-		"AWS_CONFIG_FILE": "${containerWorkspaceFolder}/.devcontainer/aws/config"
-	},
 	"customizations": {
 		"vscode": {
 			"extensions": [
