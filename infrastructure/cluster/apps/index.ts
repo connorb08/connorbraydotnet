@@ -4,9 +4,11 @@ import { PostgresqlDatabase } from "../resources/database/index";
 import { ClusterLocalStorage } from "../resources/storage";
 import { AuthentikApp } from "./authentik";
 import { CouchdbApp } from "./couchdb";
+import { MetricsServerApp } from "./metrics-server";
 import { MonitoringApp } from "./monitoring";
 import { NetbirdHost } from "./netbird";
 import { NetbirdIngress } from "./netbird-ingress";
+import { PortainerApp } from "./portainer";
 import { ClusterTailscaleOperator } from "./tailscale";
 import { VaultApp } from "./vault";
 import { VikunjaApp } from "./vikunja";
@@ -18,6 +20,7 @@ export class ClusterApps extends ComponentResource {
 	public readonly vault: VaultApp;
 	public readonly storage: ClusterLocalStorage;
 	public readonly couchdb: CouchdbApp;
+	public readonly metricsServer: MetricsServerApp;
 	public readonly monitoring: MonitoringApp;
 	public readonly netbird: NetbirdHost;
 	public readonly netbirdIngress: NetbirdIngress;
@@ -26,6 +29,7 @@ export class ClusterApps extends ComponentResource {
 	public readonly gateway: ClusterGateway;
 	public readonly authentik: AuthentikApp;
 	public readonly vikunja: VikunjaApp;
+	public readonly portainer: PortainerApp;
 	public readonly apps: string[] = [];
 
 	constructor(name: string, options?: ComponentResourceOptions) {
@@ -34,6 +38,8 @@ export class ClusterApps extends ComponentResource {
 		this.tailscale = new ClusterTailscaleOperator({ parent: this });
 		this.apps.push(this.tailscale.name);
 		this.storage = new ClusterLocalStorage({ parent: this });
+		this.metricsServer = new MetricsServerApp({ parent: this });
+		this.apps.push(this.metricsServer.name);
 		// Created before PostgreSQL: the barman-cloud backup plugin needs cert-manager.
 		this.monitoring = new MonitoringApp(this.tailscale.chart, this.storage, {
 			parent: this,
@@ -89,6 +95,13 @@ export class ClusterApps extends ComponentResource {
 			{ parent: this },
 		);
 		this.apps.push(this.vikunja.name);
+		this.portainer = new PortainerApp(
+			this.tailscale.chart,
+			this.storage,
+			`https://${this.gateway.hostname}`,
+			{ parent: this },
+		);
+		this.apps.push(this.portainer.name);
 
 		this.registerOutputs({
 			apps: this.apps,

@@ -49,6 +49,23 @@ export const vikunja = defineApp((config) => ({
 	],
 }));
 
+export const portainer = defineApp((config) => ({
+	protocol: "oidc",
+	slug: "portainer",
+	name: "Portainer",
+	icon: "portainer",
+	url: config.portainerUrl,
+	// Portainer's cluster app owns the client credentials; the cluster stack exports them.
+	clientId: config.portainerClientId,
+	clientSecret: config.portainerClientSecret,
+	redirectUris: [
+		{
+			matching_mode: "strict",
+			url: config.portainerUrl.apply((url) => `${url}/`),
+		},
+	],
+}));
+
 /**
  * Jellyfin's LDAP authentication plugin. Jellyfin binds as the service account to search,
  * then as the person signing in; its admin filter matches the admin group.

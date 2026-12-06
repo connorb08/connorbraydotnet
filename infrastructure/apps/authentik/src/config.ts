@@ -14,6 +14,9 @@ export interface StackConfig {
 	vikunjaUrl: Output<string>;
 	vikunjaClientId: Input<string>;
 	vikunjaClientSecret: Input<string>;
+	portainerUrl: Output<string>;
+	portainerClientId: Input<string>;
+	portainerClientSecret: Input<string>;
 }
 
 export const config = asFunction((): StackConfig => {
@@ -31,6 +34,9 @@ export const config = asFunction((): StackConfig => {
 		vikunjaUrl: cluster.requireOutput("vikunjaUrl"),
 		vikunjaClientId: cluster.requireOutput("vikunjaOidcClientId"),
 		vikunjaClientSecret: cluster.requireOutput("vikunjaOidcClientSecret"),
+		portainerUrl: cluster.requireOutput("portainerUrl"),
+		portainerClientId: cluster.requireOutput("portainerOidcClientId"),
+		portainerClientSecret: cluster.requireOutput("portainerOidcClientSecret"),
 	};
 }).singleton();
 

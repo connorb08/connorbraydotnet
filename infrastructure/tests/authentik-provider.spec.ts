@@ -19,8 +19,14 @@ beforeAll(async () => {
 						vikunjaUrl: "https://todo.example-tailnet.ts.net",
 						vikunjaOidcClientId: "vikunja",
 						vikunjaOidcClientSecret: "test-vikunja-secret",
+						portainerUrl: "https://portainer.example-tailnet.ts.net",
+						portainerOidcClientId: "portainer",
+						portainerOidcClientSecret: "test-portainer-secret",
 					};
-					state.secretOutputNames = ["vikunjaOidcClientSecret"];
+					state.secretOutputNames = [
+						"vikunjaOidcClientSecret",
+						"portainerOidcClientSecret",
+					];
 				}
 				if (args.type === "authentik:index/application:Application") {
 					state.uuid = `${args.name}-uuid`;
@@ -33,7 +39,7 @@ beforeAll(async () => {
 					state.groupId = `${args.name}-group`;
 				}
 				if (args.type === "authentik:index/user:User") {
-					state.userId = { "connor.bray": "7", ryan: "8" }[args.name] ?? "9";
+					state.userId = { connor: "7", ryan: "8" }[args.name] ?? "9";
 				}
 				if (args.type === "random:index/randomBytes:RandomBytes") {
 					state.base64 = "test-netbird-secret";
@@ -103,6 +109,7 @@ beforeAll(async () => {
 			expect(await isSecret(apps.oidc("netbird").clientSecret)).toBe(true);
 			expect(await isSecret(apps.oidc("vault").clientSecret)).toBe(true);
 			expect(await isSecret(apps.oidc("vikunja").clientSecret)).toBe(true);
+			expect(await isSecret(apps.oidc("portainer").clientSecret)).toBe(true);
 			expect(await isSecret(apps.ldap("jellyfin").bindPassword)).toBe(true);
 			const component = registrations.find(
 				(args) => args.type === "connor-bray:infrastructure:cluster:apps:authentik:Users",
@@ -290,6 +297,7 @@ test("OIDC providers use authorization and logout flows without the %(app)s plac
 	);
 	expect(providers.map((provider) => provider.name).toSorted()).toEqual([
 		"netbird",
+		"portainer",
 		"vault",
 		"vikunja",
 	]);
@@ -359,6 +367,44 @@ test("Vikunja registers the exact Authentik OIDC callback with explicit provider
 				resource.name === "vikunja",
 		)?.inputs,
 	).toMatchObject({ slug: "vikunja", protocolProvider: 42 });
+});
+
+test("Portainer registers the exact Authentik OIDC callback and restricts access to Connor", () => {
+	const oauth = resources.find(
+		(resource) =>
+			resource.type === "authentik:index/providerOauth2:ProviderOauth2" &&
+			resource.name === "portainer",
+	);
+	expect(oauth?.provider).toContain("::provider::");
+	expect(oauth?.inputs).toMatchObject({
+		clientId: "portainer",
+		clientType: "confidential",
+		signingKey: "signing-key",
+		includeClaimsInIdToken: true,
+		grantTypes: ["authorization_code", "refresh_token"],
+		allowedRedirectUris: [
+			{
+				matching_mode: "strict",
+				redirect_uri_type: "authorization",
+				url: "https://portainer.example-tailnet.ts.net/",
+			},
+		],
+		propertyMappings: ["openid", "profile", "email"].map(
+			(scope) => `goauthentik.io/providers/oauth2/scope-${scope}`,
+		),
+	});
+	expect(
+		resources.find(
+			(resource) =>
+				resource.type === "authentik:index/application:Application" &&
+				resource.name === "portainer",
+		)?.inputs,
+	).toMatchObject({
+		slug: "portainer",
+		protocolProvider: 42,
+		metaLaunchUrl: "https://portainer.example-tailnet.ts.net",
+		metaIcon: "https://connorbray.net/cdn/icons/apps/portainer.svg",
+	});
 });
 
 test("Jellyfin signs in over LDAP through a tailnet outpost, limited to the Jellyfin Users group", () => {
@@ -451,6 +497,7 @@ test("every app is limited to the people resources/users.ts assigns it to", () =
 		"Vault Users": [7],
 		"Vault Admins": [7],
 		"Vikunja Users": [7, 8],
+		"Portainer Users": [7],
 		"Jellyfin Users": [7, 8],
 		"Jellyfin Admins": [7],
 	});
@@ -463,7 +510,7 @@ test("every app is limited to the people resources/users.ts assigns it to", () =
 		.map((resource) => resource.inputs)
 		.toSorted((a, b) => String(a.target).localeCompare(String(b.target)));
 	expect(bindings).toEqual(
-		["jellyfin", "netbird", "vault", "vikunja"].map((slug) => ({
+		["jellyfin", "netbird", "portainer", "vault", "vikunja"].map((slug) => ({
 			target: `${slug}-uuid`,
 			group: `${slug}-users-group`,
 			order: 0,

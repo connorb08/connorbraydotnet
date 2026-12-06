@@ -85,8 +85,10 @@ beforeAll(async () => {
 			"cluster:couchdbCookieAuthSecret": "test-couchdb-cookie-secret",
 			"cluster:couchdbErlangCookie": "test-couchdb-erlang-cookie",
 			"cluster:grafanaAdminPassword": "test-grafana-password",
+			"cluster:grafanaHostname": "grafana.example-tailnet.ts.net",
 			"cluster:netbirdHostname": "netbird.example-tailnet.ts.net",
 			"cluster:vikunjaHostname": "todo.example-tailnet.ts.net",
+			"cluster:portainerHostname": "portainer.example-tailnet.ts.net",
 			"cluster:netbirdAuthSecret": "test-netbird-auth-secret",
 			"cluster:netbirdEncryptionKey": Buffer.alloc(32, 1).toString("base64"),
 			"cluster:netbirdDatabasePassword": "test-netbird-database-password",
@@ -321,6 +323,94 @@ test("deploys Vikunja at todo with TLS PostgreSQL, persistent files and Authenti
 		await resolveOutput<string>(ingress.props.metadata.annotations["tailscale.com/tags"]),
 	).toBe("tag:todo");
 	expect(apps.apps).toContain("vikunja");
+});
+
+test("deploys Portainer with cluster-admin RBAC, persistent data, Tailscale ingress and Authentik OAuth job", async () => {
+	const deployment = registration("portainer", "kubernetes:apps/v1:Deployment");
+	expect(deployment.props.spec.strategy).toEqual({ type: "Recreate" });
+	expect(
+		await resolveOutput<string>(deployment.props.spec.template.spec.serviceAccountName),
+	).toBe("portainer");
+	expect(deployment.props.spec.template.spec.containers).toHaveLength(1);
+	expect(deployment.props.spec.template.spec.containers[0]).toMatchObject({
+		image: "portainer/portainer-ce:2.45.4",
+		args: [
+			"--http-enabled",
+			"--no-analytics",
+			"--admin-password-file",
+			"/run/secrets/portainer/admin-password",
+		],
+		readinessProbe: { httpGet: { path: "/api/system/status", port: "http" } },
+		volumeMounts: expect.arrayContaining([{ name: "data", mountPath: "/data" }]),
+	});
+	const binding = registration(
+		"portainer",
+		"kubernetes:rbac.authorization.k8s.io/v1:ClusterRoleBinding",
+	);
+	expect(binding.props.roleRef).toEqual({
+		apiGroup: "rbac.authorization.k8s.io",
+		kind: "ClusterRole",
+		name: "cluster-admin",
+	});
+	const credentials = registration("portainer-credentials", "kubernetes:core/v1:Secret");
+	const serializedOauth = credentials.props.stringData["oauth-config.json"];
+	expect(await isSecret(serializedOauth)).toBe(true);
+	const oauthConfig = requireRecord(
+		JSON.parse(await resolveOutput<string>(serializedOauth)),
+		"Portainer OAuth config must be a mapping.",
+	);
+	expect(oauthConfig).toMatchObject({
+		AuthenticationMethod: 3,
+		OAuthSettings: {
+			ClientID: "portainer",
+			ClientSecret: await resolveOutput(apps.portainer.clientSecret),
+			AuthorizationURI: "https://identity.connorbray.net/application/o/authorize/",
+			AccessTokenURI: "https://identity.connorbray.net/application/o/token/",
+			ResourceURI: "https://identity.connorbray.net/application/o/userinfo/",
+			RedirectURI: "https://portainer.example-tailnet.ts.net/",
+			LogoutURI: "",
+			UserIdentifier: "preferred_username",
+			Scopes: "openid profile email",
+			OAuthAutoCreateUsers: true,
+			SSO: true,
+		},
+	});
+	expect(await isSecret(apps.portainer.clientSecret)).toBe(true);
+	expect(await isSecret(apps.portainer.adminPassword)).toBe(true);
+	expect(
+		registration("portainer-data", "kubernetes:core/v1:PersistentVolumeClaim").opts
+			.protect,
+	).toBe(true);
+	const ingress = registration("portainer", "kubernetes:networking.k8s.io/v1:Ingress");
+	expect(ingress.props.spec.tls).toEqual([{ hosts: ["portainer"] }]);
+	expect(
+		await resolveOutput<string>(ingress.props.metadata.annotations["tailscale.com/tags"]),
+	).toBe("tag:portainer");
+	const job = registration("portainer-configure-oauth", "kubernetes:batch/v1:Job");
+	expect(job.opts).toHaveProperty("deleteBeforeReplace", true);
+	expect(apps.apps).toContain("portainer");
+});
+
+test("deploys metrics-server in kube-system for Talos kubelets with minimal resources", () => {
+	const chart = registration("metrics-server", "kubernetes:helm.sh/v4:Chart");
+	expect(chart.props).toMatchObject({
+		chart: "metrics-server",
+		version: "3.14.0",
+		namespace: "kube-system",
+		repositoryOpts: { repo: "https://kubernetes-sigs.github.io/metrics-server/" },
+		values: {
+			replicas: 1,
+			args: [
+				"--kubelet-insecure-tls",
+				"--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname",
+			],
+			resources: {
+				requests: { cpu: "10m", memory: "32Mi" },
+				limits: { cpu: "100m", memory: "128Mi" },
+			},
+		},
+	});
+	expect(apps.apps).toContain("metrics-server");
 });
 
 test("exposes Authentik with a TLS Gateway and a direct node HTTPS hostPort, without a load balancer", async () => {

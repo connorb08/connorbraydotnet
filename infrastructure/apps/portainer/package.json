@@ -1,0 +1,39 @@
+{
+	"name": "inf-apps-portainer",
+	"private": true,
+	"type": "module",
+	"main": "src/index.ts",
+	"scripts": {
+		"sdk:build": "tsc -p node_modules/@pulumi/portainer/tsconfig.json",
+		"build": "tsc -b",
+		"typecheck": "tsc -p tsconfig.json --noEmit",
+		"deploy:preview": "bun run sdk:build && pulumi preview",
+		"deploy": "bun run sdk:build && pulumi up"
+	},
+	"dependencies": {
+		"inf-shared": "workspace:*",
+		"@pulumi/portainer": "file:sdks/portainer"
+	},
+	"devDependencies": {
+		"inf-cluster": "workspace:*"
+	},
+	"peerDependencies": {
+		"@pulumi/pulumi": "catalog:"
+	},
+	"nx": {
+		"targets": {
+			"lint": {},
+			"format:check": {},
+			"format:write": {},
+			"deploy:preview": {
+				"cache": false
+			},
+			"deploy": {
+				"cache": false
+			}
+		}
+	},
+	"trustedDependencies": [
+		"@pulumi/portainer"
+	]
+}

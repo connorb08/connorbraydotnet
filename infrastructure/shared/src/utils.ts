@@ -39,7 +39,7 @@ export const generatePassword = (
 		},
 		{ parent, ...options },
 	);
-	return [password, password.result, secret(password.result)];
+	return [password, password.result, secret(password.result)] as const;
 };
 
 export const generateSecret = (

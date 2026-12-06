@@ -27,6 +27,7 @@ if (!vault.adminGroup) {
 export const vaultAdminGroup = vault.adminGroup.name;
 
 export const vikunjaApplication = apps.oidc("vikunja").application.slug;
+export const portainerApplication = apps.oidc("portainer").application.slug;
 
 const jellyfin = apps.ldap("jellyfin");
 export const jellyfinLdapBaseDn = jellyfin.baseDn;

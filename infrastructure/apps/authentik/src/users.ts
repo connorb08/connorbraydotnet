@@ -13,7 +13,15 @@ export const users = asFunction(({ root: parent, provider }: Cradle) => {
 		{ provider, parent },
 	);
 	return definitions.map(
-		({ username, name, email }) =>
-			new User(username, { username, name, email }, { provider, parent: root }),
+		({ username, previousUsernames, name, email }) =>
+			new User(
+				username,
+				{ username, name, email },
+				{
+					provider,
+					parent: root,
+					aliases: previousUsernames?.map((oldName) => ({ name: oldName })),
+				},
+			),
 	);
 }).singleton();

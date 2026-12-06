@@ -6,6 +6,8 @@ export type Role = "user" | "admin";
 
 export interface UserDefinition<App extends AppDefinition = AppDefinition> {
 	username: string;
+	/** Previous Pulumi resource names for this user so renames update in place. */
+	previousUsernames?: readonly string[];
 	name: string;
 	email?: string;
 	/** The apps this person can open, by app slug. */

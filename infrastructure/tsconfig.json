@@ -12,6 +12,9 @@
 			"path": "apps/netbird"
 		},
 		{
+			"path": "apps/portainer"
+		},
+		{
 			"path": "backend"
 		},
 		{

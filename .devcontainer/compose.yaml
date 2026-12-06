@@ -2,6 +2,7 @@
 services:
   devenv:
     image: devenv:latest
+    pull_policy: never
     container_name: devenv
     hostname: devenv
     user: dev

@@ -7,13 +7,15 @@ import { defineUsers } from "./config";
  */
 export const users = defineUsers<KnownApp>([
 	{
-		username: "connor.bray",
+		username: "connor",
+		previousUsernames: ["connor.bray"],
 		name: "Connor",
 		email: "connor@connorbray.net",
 		apps: {
 			netbird: "user",
 			vault: "admin",
 			vikunja: "user",
+			portainer: "user",
 			jellyfin: "admin",
 		},
 	},

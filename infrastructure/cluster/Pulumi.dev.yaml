@@ -28,6 +28,7 @@ config:
   cluster:authentikBootstrapPassword:
     secure: v1:K0GZjukFptRVRuRQ:SpAHwHL9xARY6wowCHwgG5VxRhDzkRm8ELVDjyuvauaIhdGuBm3j801CvDFa3bTWDr5nDt4ClOIFX0qo2pAHYfLlm0sSUC0Zdet+uICbIFk=
   cluster:vikunjaHostname: todo.tail717c1.ts.net
+  cluster:portainerHostname: portainer.tail717c1.ts.net
   cluster:postgresqlBackupKnownHosts:
     secure: v1:JKEXOcCLbLyquR+p:iaEY0kHeC1aWKFZBo3s/vll6bz7hLHDJ/+Jeieae6hPgFd2PA1MlpzYBFGrFjt+rldxLJnEwtbq0yWPxAQV+tJcNPSwue/YUtyuqiKO31WKR0qXoiJg5I8Z2VlemRKh1JxCUBT0NImwkglRtN/+9TgQWGuHVi5bO3yjUpAqjLMsU5ApLVdsIYnm7TE2AWsV8ndB+t8BzA3/Tdi3UgZSesGPAyHy5ORd37KlrwjDJIq3423OOaV7xm+yLVdIk7wIluHvKlWp9x2g=
   cluster:postgresqlBackupHost:
