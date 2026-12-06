@@ -1,15 +1,53 @@
 {
 	"name": "devenv",
-	"dockerComposeFile": ["compose.yaml", "compose.host.yaml"],
-	"service": "devenv",
-	"workspaceFolder": "/workspace/${localWorkspaceFolderBasename}",
+	"image": "devenv:latest",
 	"remoteUser": "dev",
+	"workspaceMount": "source=${localWorkspaceFolder},target=/workspace/${localWorkspaceFolderBasename},type=bind",
+	"workspaceFolder": "/workspace/${localWorkspaceFolderBasename}",
 	"overrideCommand": false,
 	"shutdownAction": "none",
-	"initializeCommand": ".devcontainer/devenv prepare",
 	"onCreateCommand": "${containerWorkspaceFolder}/.devcontainer/lifecycle/onCreateCommand.sh",
 	"postCreateCommand": "${containerWorkspaceFolder}/.devcontainer/lifecycle/postCreateCommand.sh",
 	"postStartCommand": "${containerWorkspaceFolder}/.devcontainer/lifecycle/postStart/_index.sh",
+	"runArgs": [
+		"--hostname=devenv",
+		"--name=devenv",
+		"--add-host=devenv:127.0.0.1",
+		"--network=host",
+		"--env-file=.devcontainer/container.env"
+	],
+	"mounts": [
+		"type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock",
+		"type=volume,source=devenv-home,target=/home/dev",
+		"type=volume,source=devenv-cache,target=/home/dev/.cache",
+		"type=bind,source=${localEnv:HOME}/.kube,target=/home/dev/.kube",
+		"type=bind,source=${localEnv:HOME}/.aws,target=/home/dev/.aws",
+		"type=bind,source=${localEnv:HOME}/.config/gh,target=/home/dev/.config/gh",
+		"type=bind,source=${localEnv:HOME}/.claude,target=/home/dev/.claude",
+		"type=bind,source=${localEnv:HOME}/.gemini,target=/home/dev/.gemini",
+		"type=bind,source=${localEnv:HOME}/.agents,target=/home/dev/.agents",
+		"type=bind,source=${localEnv:HOME}/.config/fnox,target=/home/dev/.config/fnox",
+		"type=bind,source=${localEnv:HOME}/.config/gopass,target=/home/dev/.config/gopass",
+		"type=bind,source=${localEnv:HOME}/.local/share/gopass,target=/home/dev/.local/share/gopass",
+		"type=bind,source=${localEnv:HOME}/.config/git,target=/home/dev/.config/git",
+		"type=bind,source=${localEnv:HOME}/.gitconfig,target=/etc/devenv/host.gitconfig,readonly",
+		"type=bind,source=${localEnv:HOME}/.gnupg/pubring.kbx,target=/home/dev/.gnupg/pubring.kbx,readonly",
+		"type=bind,source=${localEnv:HOME}/.gnupg/trustdb.gpg,target=/home/dev/.gnupg/trustdb.gpg,readonly"
+	],
+	"containerEnv": {
+		"DOCKER_HOST": "unix:///var/run/docker.sock",
+		"DOCKER_CONFIG": "/home/dev/.config/docker",
+		"DOTNET_ROOT": "/home/dev/.dotnet",
+		"NODE_VERSION": "26.3.0",
+		"WORKSPACE_PATH": "${containerWorkspaceFolder}",
+		"GOPASS_CONFIG": "/home/dev/.config/gopass-container.conf",
+		"VAULT_ADDR": "http://127.0.0.1:8100",
+		"AWS_CONFIG_FILE": "${containerWorkspaceFolder}/.devcontainer/aws/config",
+		"DEVENV_SHELL": "fish",
+		"DEVENV_ENHANCED_SHELL": "true",
+		"EDITOR": "nvim",
+		"VISUAL": "nvim"
+	},
 	"customizations": {
 		"vscode": {
 			"extensions": [

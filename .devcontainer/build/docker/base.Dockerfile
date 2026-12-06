@@ -9,8 +9,15 @@ ENV MISE_SYSTEM_DATA_DIR="/usr/local/share/mise" \
     MISE_SYSTEM_INSTALLS_DIR="/usr/local/share/mise/installs" \
     MISE_SYSTEM_SHIMS_DIR="/usr/local/share/mise/shims" \
     MISE_SYSTEM_CONFIG_DIR="/etc/mise" \
+    MISE_DATA_DIR="/home/dev/.local/share/mise" \
+    MISE_INSTALLS_DIR="/home/dev/.local/share/mise/installs" \
+    MISE_SHIMS_DIR="/home/dev/.local/share/mise/shims" \
+    MISE_CONFIG_DIR="/home/dev/.config/mise" \
+    MISE_STATE_DIR="/home/dev/.local/state/mise" \
+    MISE_CACHE_DIR="/home/dev/.cache/mise" \
     MISE_TMP_DIR="/tmp/mise" \
-    PATH="/usr/local/share/mise/shims:${PATH}"
+    DOTNET_ROOT="/home/dev/.dotnet" \
+    PATH="/home/dev/.local/share/mise/shims:/usr/local/share/mise/shims:/home/dev/.dotnet:/home/dev/.dotnet/tools:${PATH}"
 
 SHELL ["/bin/bash", "-e", "-u", "-o", "pipefail", "-c"]
 
@@ -85,7 +92,6 @@ RUN install -d -o $USER_NAME -g $USER_NAME \
         /home/dev/.config/zshrc.d \
         /home/dev/.local/share \
         /home/dev/.local/share/atuin \
-        /home/dev/.local/share/dotnet-root \
         /home/dev/.local/share/nushell \
         /home/dev/.local/share/nushell/vendor/autoload \
         /home/dev/.local/state \

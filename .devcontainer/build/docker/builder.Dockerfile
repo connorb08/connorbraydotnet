@@ -54,6 +54,13 @@ RUN --network=host \
     fi
     mise oci push "${args[@]}" "$IMAGE_REF"
 
+    # mise oci push overwrites MISE_DATA_DIR and MISE_CONFIG_DIR with the system
+    # mount point and /etc/mise; restore the user dirs baked in base.Dockerfile.
+    crane mutate \
+        -e MISE_DATA_DIR=/home/dev/.local/share/mise \
+        -e MISE_CONFIG_DIR=/home/dev/.config/mise \
+        "$IMAGE_REF"
+
     if [[ "$WRITE_CACHE" == "true" && -n "$CACHE_REF" ]]; then
         crane tag "$IMAGE_REF" "${CACHE_REF##*:}"
     fi

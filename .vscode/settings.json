@@ -29,5 +29,10 @@
 	"editor.formatOnSaveMode": "file",
 	"js/ts.experimental.useTsgo": true,
 	"js/ts.tsdk.path": "./node_modules/tsrs/tsdk",
+	"dotnetAcquisitionExtension.existingDotnetPath": [
+		"/home/dev/.local/share/dotnet-root/dotnet"
+	],
+	"dotnetAcquisitionExtension.sharedExistingDotnetPath": "/home/dev/.local/share/dotnet-root/dotnet",
+	"dotnet.server.path": "/home/dev/.local/share/dotnet-root/dotnet",
 	"js/ts.trace.server": "verbose"
 }
