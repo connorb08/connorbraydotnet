@@ -1,0 +1,11 @@
+.git
+.env
+node_modules
+**/node_modules
+**/.react-router
+**/build
+**/dist
+core-agent/core-agent
+*.db
+*.db-wal
+*.db-shm

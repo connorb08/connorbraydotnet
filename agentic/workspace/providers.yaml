@@ -1,0 +1,41 @@
+# Multi-LLM Provider Registry
+#
+# Configure one or more upstream LLM providers here. Any agent, skill, or workflow
+# can override `provider:` and/or `model:` in its Markdown frontmatter.
+#
+# Resolution order (most specific wins):
+#   workflow override -> agent -> skill -> default_provider (here) -> env fallback
+#
+# API keys are referenced by secret name (never stored in plaintext here) and
+# managed via the Secrets Store UI or `.env`.
+
+default_provider: openrouter
+
+providers:
+  openrouter:
+    type: openai
+    base_url: https://openrouter.ai/api/v1
+    api_key_secret: OPENROUTER_API_KEY
+    default_model: deepseek/deepseek-v4.1-flash-1017
+    description: OpenRouter unified multi-model gateway
+
+  openai:
+    type: openai
+    base_url: https://api.openai.com/v1
+    api_key_secret: OPENAI_API_KEY
+    default_model: gpt-4o-mini
+    description: OpenAI Chat Completions API
+
+  gemini:
+    type: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_secret: GEMINI_API_KEY
+    default_model: gemini-2.5-flash
+    description: Google Gemini (OpenAI-compatible endpoint)
+
+  ollama:
+    type: openai
+    base_url: http://host.internal:11434/v1
+    api_key_secret: OLLAMA_API_KEY
+    default_model: llama3.2
+    description: Local Ollama running on host machine

@@ -1,0 +1,47 @@
+{
+	"name": "@agent-stack/web",
+	"version": "0.2.0",
+	"private": true,
+	"type": "module",
+	"description": "Full-stack React Router v7 control plane (UI + TypeScript backend) for agents, resources/roles, multi-LLM providers, encrypted secrets vault, memory, artifacts, and chat",
+	"scripts": {
+		"dev": "react-router dev --host 0.0.0.0 --port 3005",
+		"build": "react-router build",
+		"start": "PORT=3005 react-router-serve ./build/server/index.js",
+		"typecheck": "react-router typegen && tsc --noEmit"
+	},
+	"dependencies": {
+		"@agent-stack/auth": "workspace:*",
+		"@agent-stack/resources": "workspace:*",
+		"@agent-stack/secrets": "workspace:*",
+		"@casl/ability": "catalog:",
+		"@codemirror/commands": "catalog:",
+		"@codemirror/lang-markdown": "catalog:",
+		"@codemirror/language": "catalog:",
+		"@codemirror/state": "catalog:",
+		"@codemirror/view": "catalog:",
+		"@lezer/markdown": "catalog:",
+		"@react-router/node": "catalog:",
+		"@react-router/serve": "catalog:",
+		"codemirror-live-markdown": "catalog:",
+		"isbot": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"react-router": "catalog:",
+		"yaml": "catalog:"
+	},
+	"devDependencies": {
+		"@base-ui/react": "catalog:",
+		"@fontsource-variable/cascadia-code": "catalog:",
+		"@fontsource-variable/google-sans-flex": "catalog:",
+		"@fontsource-variable/space-grotesk": "catalog:",
+		"@react-router/dev": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"react-icons": "catalog:",
+		"react-photo-album": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:"
+	}
+}

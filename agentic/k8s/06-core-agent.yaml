@@ -1,0 +1,218 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core-agent
+  namespace: agent-stack
+  labels:
+    app: core-agent
+    tier: agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: core-agent
+  template:
+    metadata:
+      labels:
+        app: core-agent
+        tier: agent
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Seed /workspace from ConfigMaps, pull latest AI Git repo workspace,
+        # and restore ADK SQLite sessions (adk-state/sessions.db.sql) before core-agent starts.
+        - name: seed-workspace
+          image: agent-stack/git-sync:local
+          imagePullPolicy: Never
+          command: ["/bin/sh", "/scripts/init-workspace-and-state.sh"]
+          env:
+            - name: HOME
+              value: "/git-work"
+          envFrom:
+            - secretRef:
+                name: git-sync-secrets
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: session-data
+              mountPath: /data
+            - name: workspace-live
+              mountPath: /workspace
+            - name: workspace-root
+              mountPath: /seed-workspace
+              readOnly: true
+            - name: workspace-agents
+              mountPath: /seed-workspace/agents
+              readOnly: true
+            - name: workspace-skills
+              mountPath: /seed-workspace/skills
+              readOnly: true
+            - name: workspace-workflows
+              mountPath: /seed-workspace/workflows
+              readOnly: true
+            - name: git-sync-scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: git-work
+              mountPath: /git-work
+      containers:
+        - name: core-agent
+          image: agent-stack/core-agent:local
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: core-agent-config
+            # Mounts core-agent-secrets (LLM_API_KEY + scoped agent tokens) and
+            # optional Cloudflare R2 Space credentials. NEVER mounts todo-mcp-secrets.
+            - secretRef:
+                name: core-agent-secrets
+            - secretRef:
+                name: space-secrets
+                optional: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 160Mi
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: session-data
+              mountPath: /data
+            # Writable so agents with `memory: read-write` can update MEMORY.md & memory/*.md
+            - name: workspace-live
+              mountPath: /workspace
+            - name: tmp
+              mountPath: /tmp
+
+        # Bidirectional Git sync sidecar for workspace/*.md + ADK SQLite state
+        # (/data/sessions.db -> adk-state/sessions.db.sql). Falls back to
+        # mirroring local ConfigMaps when GIT_SYNC_REPO is unset so `make sync` works.
+        - name: workspace-git-sync
+          image: agent-stack/git-sync:local
+          imagePullPolicy: Never
+          command: ["/bin/sh", "/scripts/sync-workspace.sh"]
+          env:
+            - name: HOME
+              value: "/git-work"
+          envFrom:
+            - secretRef:
+                name: git-sync-secrets
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: session-data
+              mountPath: /data
+            - name: workspace-live
+              mountPath: /workspace
+            - name: workspace-root
+              mountPath: /seed-workspace
+              readOnly: true
+            - name: workspace-agents
+              mountPath: /seed-workspace/agents
+              readOnly: true
+            - name: workspace-skills
+              mountPath: /seed-workspace/skills
+              readOnly: true
+            - name: workspace-workflows
+              mountPath: /seed-workspace/workflows
+              readOnly: true
+            - name: git-sync-scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: git-work
+              mountPath: /git-work
+      volumes:
+        - name: session-data
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: workspace-live
+          persistentVolumeClaim:
+            claimName: workspace-pvc
+        - name: git-work
+          emptyDir:
+            medium: Memory
+            sizeLimit: 32Mi
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+        - name: git-sync-scripts
+          configMap:
+            name: git-sync-scripts
+            defaultMode: 0755
+        - name: workspace-root
+          configMap:
+            name: workspace-root
+            optional: true
+        - name: workspace-agents
+          configMap:
+            name: workspace-agents
+        - name: workspace-skills
+          configMap:
+            name: workspace-skills
+            optional: true
+        - name: workspace-workflows
+          configMap:
+            name: workspace-workflows
+            optional: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-agent
+  namespace: agent-stack
+  labels:
+    app: core-agent
+spec:
+  selector:
+    app: core-agent
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

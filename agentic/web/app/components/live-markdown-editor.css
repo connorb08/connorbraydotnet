@@ -1,0 +1,618 @@
+/* --------------------------------------------------------------------------
+ * LiveMarkdownEditor — Obsidian-style CodeMirror 6 Live Preview Surface
+ * Styled with AgentStack semantic design tokens (One Monokai Darker)
+ * -------------------------------------------------------------------------- */
+
+.lme-root {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	background: var(--bg-inset);
+	color: var(--fg-body);
+	border: 1px solid var(--border-default);
+	border-radius: var(--radius-control, 6px);
+	overflow: hidden;
+	transition:
+		border-color var(--duration-fast, 120ms) var(--ease-out, ease-out),
+		box-shadow var(--duration-fast, 120ms) var(--ease-out, ease-out),
+		background-color var(--duration-fast, 120ms) var(--ease-out, ease-out);
+}
+
+.lme-root:hover:not([data-readonly="true"]) {
+	border-color: color-mix(in oklab, var(--border-default) 72%, var(--fg-muted));
+}
+
+.lme-root:focus-within:not([data-readonly="true"]) {
+	border-color: var(--accent-border);
+	box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.lme-root[data-readonly="true"] {
+	background: color-mix(in oklab, var(--bg-inset) 60%, var(--bg-raised));
+	border-color: var(--border-subtle);
+}
+
+.lme-mount {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	width: 100%;
+	min-width: 0;
+}
+
+/* --------------------------------------------------------------------------
+ * Top-Right Live / Source Mode Toggle
+ * -------------------------------------------------------------------------- */
+.lme-toolbar {
+	position: absolute;
+	top: 7px;
+	right: 8px;
+	z-index: 4;
+	display: inline-flex;
+	align-items: center;
+	pointer-events: auto;
+}
+
+.lme-mode-toggle {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin: 0;
+	padding: 2px;
+	background: color-mix(in oklab, var(--bg-raised) 88%, transparent);
+	backdrop-filter: blur(6px);
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius-part, 5px);
+	font-family: var(--font-ui);
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1;
+	color: var(--fg-muted);
+	cursor: pointer;
+	user-select: none;
+	opacity: 0.82;
+	transition:
+		opacity var(--duration-fast, 120ms) var(--ease-out, ease-out),
+		border-color var(--duration-fast, 120ms) var(--ease-out, ease-out),
+		background-color var(--duration-fast, 120ms) var(--ease-out, ease-out);
+}
+
+.lme-root:hover .lme-mode-toggle,
+.lme-root:focus-within .lme-mode-toggle,
+.lme-mode-toggle:focus-visible {
+	opacity: 1;
+	border-color: var(--border-default);
+}
+
+.lme-mode-toggle:focus-visible {
+	outline: 2px solid var(--accent-border);
+	outline-offset: 1px;
+}
+
+.lme-mode-option {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 3px 7px;
+	border-radius: 3px;
+	color: var(--fg-muted);
+	transition:
+		background-color var(--duration-fast, 120ms) var(--ease-out, ease-out),
+		color var(--duration-fast, 120ms) var(--ease-out, ease-out);
+}
+
+.lme-mode-option[data-active="true"] {
+	background: var(--accent-subtle);
+	color: var(--accent-fg);
+	font-weight: 600;
+}
+
+.lme-mode-toggle:hover .lme-mode-option[data-active="false"] {
+	color: var(--fg-default);
+}
+
+/* --------------------------------------------------------------------------
+ * CodeMirror 6 Core Surfaces
+ * -------------------------------------------------------------------------- */
+.lme-root .cm-editor {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	width: 100%;
+	min-height: inherit;
+	background: transparent;
+	color: var(--fg-body);
+	font-size: 14px;
+	outline: none;
+}
+
+.lme-root .cm-editor.cm-focused {
+	outline: none;
+}
+
+.lme-root .cm-scroller {
+	flex: 1 1 auto;
+	overflow: auto;
+	font-family: var(--font-ui);
+	line-height: 1.65;
+	scrollbar-width: thin;
+	scrollbar-color: var(--border-default) transparent;
+}
+
+.lme-root[data-mode="source"] .cm-scroller,
+.lme-root[data-mode="source"] .cm-content {
+	font-family: var(--font-mono);
+	font-size: 12.75px;
+	line-height: 1.6;
+}
+
+.lme-root .cm-content {
+	font-family: var(--font-ui);
+	color: var(--fg-body);
+	caret-color: var(--caret, var(--accent-fg));
+	padding: 10px 0 12px;
+	min-height: 100%;
+}
+
+.lme-root .cm-line {
+	padding: 0 12px;
+	line-height: inherit;
+	position: relative;
+}
+
+/* Reserve top-right clearance on first line so text never collides with toggle */
+.lme-root .cm-line:first-child {
+	padding-right: 98px;
+}
+
+/* Placeholder */
+.lme-root .cm-placeholder {
+	color: var(--fg-muted);
+	opacity: 0.72;
+	font-family: var(--font-ui);
+	font-style: normal;
+	pointer-events: none;
+}
+
+/* Cursor & Selection */
+.lme-root .cm-cursor,
+.lme-root .cm-dropCursor {
+	border-left-color: var(--caret, var(--accent-fg));
+	border-left-width: 1.5px;
+}
+
+.lme-root .cm-editor .cm-selectionBackground {
+	background-color: color-mix(in oklab, var(--accent-fg) 18%, transparent) !important;
+}
+
+.lme-root .cm-editor.cm-focused .cm-selectionBackground {
+	background-color: color-mix(in oklab, var(--accent-fg) 26%, transparent) !important;
+}
+
+.lme-root .cm-content ::selection {
+	background-color: color-mix(in oklab, var(--accent-fg) 26%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+ * Live Preview Mark Reveal Animations
+ * -------------------------------------------------------------------------- */
+.lme-root .cm-formatting-inline {
+	color: var(--fg-muted);
+	font-family: var(--font-mono);
+	font-size: 0.86em;
+}
+
+.lme-root .cm-formatting-inline-visible {
+	color: var(--fg-muted);
+}
+
+.lme-root .cm-formatting-block {
+	color: var(--fg-muted);
+	font-family: var(--font-mono);
+}
+
+.lme-root .cm-formatting-block-visible {
+	color: var(--fg-muted);
+	opacity: 0.78;
+}
+
+/* --------------------------------------------------------------------------
+ * Markdown Typography: Headings & Inline Formatting
+ * -------------------------------------------------------------------------- */
+.lme-root .cm-heading-line {
+	padding-top: 3px;
+	padding-bottom: 1px;
+}
+
+.lme-root .cm-header-1 {
+	font-family: var(--font-display, var(--font-ui));
+	font-size: 1.45em;
+	font-weight: 700;
+	line-height: 1.3;
+	letter-spacing: -0.015em;
+	color: var(--fg-default);
+}
+
+.lme-root .cm-header-2 {
+	font-family: var(--font-display, var(--font-ui));
+	font-size: 1.25em;
+	font-weight: 650;
+	line-height: 1.35;
+	letter-spacing: -0.01em;
+	color: var(--fg-default);
+}
+
+.lme-root .cm-header-3 {
+	font-family: var(--font-display, var(--font-ui));
+	font-size: 1.12em;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--fg-default);
+}
+
+.lme-root .cm-header-4,
+.lme-root .cm-header-5,
+.lme-root .cm-header-6 {
+	font-family: var(--font-display, var(--font-ui));
+	font-size: 1em;
+	font-weight: 600;
+	color: var(--fg-default);
+}
+
+.lme-root .cm-strong {
+	font-weight: 650;
+	color: var(--fg-default);
+}
+
+.lme-root .cm-emphasis {
+	font-style: italic;
+	color: var(--fg-default);
+}
+
+.lme-root .cm-strikethrough {
+	text-decoration: line-through;
+	color: var(--fg-muted);
+}
+
+/* Inline Code */
+.lme-root .cm-code {
+	font-family: var(--font-mono);
+	font-size: 0.88em;
+	background: var(--bg-raised);
+	color: var(--fg-default);
+	border: 1px solid var(--border-subtle);
+	border-radius: 4px;
+	padding: 1px 5px;
+}
+
+/* --------------------------------------------------------------------------
+ * Blockquotes, Lists, Checkboxes & Horizontal Rules
+ * -------------------------------------------------------------------------- */
+.lme-root .cm-blockquote-line {
+	border-left: 3px solid var(--accent-border);
+	padding-left: 13px;
+	background: color-mix(in oklab, var(--bg-raised) 48%, transparent);
+	color: var(--fg-muted);
+}
+
+.lme-root .cm-quote-mark {
+	color: var(--accent-fg);
+	font-family: var(--font-mono);
+}
+
+.lme-root .cm-list-mark {
+	color: var(--accent-fg);
+	font-family: var(--font-mono);
+	font-weight: 600;
+}
+
+/* Keep ordered list numbers (1., 2.) visible in Live mode */
+.lme-root .cm-formatting-block:has(.cm-list-mark-ordered),
+.lme-root .cm-list-mark-ordered .cm-formatting-block,
+.lme-root .cm-list-mark-ordered {
+	font-size: 1em;
+	opacity: 1;
+	color: var(--accent-fg);
+	font-family: var(--font-mono);
+	font-weight: 600;
+}
+
+/* Render bullet dot on inactive unordered list lines with zero width/cursor shift */
+.lme-root
+	.cm-formatting-block:not(.cm-formatting-block-visible):has(.cm-list-mark-bullet),
+.lme-root
+	.cm-list-mark-bullet:has(.cm-formatting-block:not(.cm-formatting-block-visible)) {
+	position: relative;
+	display: inline-block;
+	font-size: 1em;
+	opacity: 1;
+	color: transparent;
+}
+
+.lme-root
+	.cm-formatting-block:not(.cm-formatting-block-visible):has(.cm-list-mark-bullet)
+	.cm-list-mark-bullet,
+.lme-root .cm-list-mark-bullet .cm-formatting-block:not(.cm-formatting-block-visible) {
+	font-size: 1em;
+	opacity: 1;
+	color: transparent;
+}
+
+.lme-root
+	.cm-formatting-block:not(.cm-formatting-block-visible):has(.cm-list-mark-bullet)::after,
+.lme-root
+	.cm-list-mark-bullet:has(
+		.cm-formatting-block:not(.cm-formatting-block-visible)
+	)::after {
+	content: "•";
+	position: absolute;
+	inset: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--accent-fg);
+	font-family: var(--font-ui);
+	font-weight: 700;
+	pointer-events: none;
+}
+
+.lme-root .cm-task-marker {
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+	color: var(--fg-muted);
+	background: var(--bg-raised);
+	border: 1px solid var(--border-default);
+	border-radius: 3px;
+	padding: 0 3px;
+}
+
+.lme-root .cm-task-marker.cm-task-checked {
+	color: var(--accent-fg);
+	background: var(--accent-subtle);
+	border-color: var(--accent-border);
+}
+
+.lme-root .cm-hr-line {
+	position: relative;
+}
+
+.lme-root[data-mode="live"] .cm-hr-line::after {
+	content: "";
+	position: absolute;
+	left: 12px;
+	right: 12px;
+	top: 50%;
+	border-top: 1px solid var(--border-default);
+	pointer-events: none;
+	opacity: 0.65;
+}
+
+.lme-root .cm-hr-mark {
+	color: var(--fg-muted);
+	font-family: var(--font-mono);
+}
+
+/* --------------------------------------------------------------------------
+ * Links & WikiLinks
+ * -------------------------------------------------------------------------- */
+.lme-root .cm-link,
+.lme-root .cm-link-widget {
+	color: var(--link, var(--accent-fg));
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	text-decoration-color: color-mix(
+		in oklab,
+		var(--link, var(--accent-fg)) 55%,
+		transparent
+	);
+}
+
+.lme-root .cm-link-widget:hover {
+	color: var(--link-hover, var(--fg-default));
+	text-decoration-color: currentColor;
+}
+
+.lme-root .cm-wikilink,
+.lme-root .cm-wikilink-widget {
+	color: var(--accent-fg);
+	border-bottom: 1px dashed var(--accent-border);
+	text-decoration: none;
+}
+
+.lme-root .cm-url {
+	color: var(--fg-muted);
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+}
+
+.lme-root .cm-link-source,
+.lme-root .cm-wikilink-source {
+	background: var(--accent-subtle);
+	border-radius: 3px;
+}
+
+.lme-root .cm-link-preview {
+	background: var(--bg-raised);
+	color: var(--fg-muted);
+	border: 1px solid var(--border-default);
+	font-family: var(--font-mono);
+}
+
+/* --------------------------------------------------------------------------
+ * Fenced Code Blocks & Syntax Highlighting
+ * -------------------------------------------------------------------------- */
+.lme-root .cm-codeblock-widget {
+	background: var(--bg-raised);
+	border-top: 1px solid var(--border-subtle);
+	border-bottom: 1px solid var(--border-subtle);
+}
+
+.lme-root .cm-codeblock-widget pre {
+	font-family: var(--font-mono);
+}
+
+.lme-root .cm-codeblock-line {
+	padding: 0 14px;
+	font-family: var(--font-mono);
+	font-size: 12.5px;
+	line-height: 1.6;
+	min-height: 22px;
+	color: var(--fg-body);
+}
+
+.lme-root .cm-codeblock-fence {
+	color: var(--fg-muted);
+	font-size: 11.5px;
+	opacity: 0.72;
+}
+
+.lme-root .cm-codeblock-copy {
+	top: 6px;
+	right: 8px;
+	padding: 3px 8px;
+	border-radius: 4px;
+	border: 1px solid var(--border-default);
+	background: var(--bg-inset);
+	color: var(--fg-muted);
+	font-family: var(--font-ui);
+	font-size: 11px;
+	font-weight: 500;
+}
+
+.lme-root .cm-codeblock-copy:hover {
+	background: var(--bg-hover, var(--bg-raised));
+	color: var(--fg-default);
+	border-color: var(--accent-border);
+}
+
+.lme-root .cm-codeblock-copy-success {
+	color: var(--success-fg, var(--accent-fg));
+	border-color: var(--success-border, var(--accent-border));
+}
+
+.lme-root .cm-codeblock-source {
+	background: var(--bg-raised);
+	font-family: var(--font-mono);
+	font-size: 12.5px;
+	color: var(--fg-default);
+}
+
+.lme-root .cm-code-info {
+	color: var(--accent-fg);
+	font-family: var(--font-mono);
+	font-size: 0.92em;
+}
+
+/* Override light-mode highlight.js defaults from codemirror-live-markdown */
+.lme-root .hljs-keyword,
+.lme-root .hljs-operator,
+.lme-root .hljs-selector-tag,
+.lme-root .hljs-name {
+	color: var(--syntax-keyword, var(--accent-fg));
+}
+
+.lme-root .hljs-string {
+	color: var(--syntax-string, var(--fg-default));
+}
+
+.lme-root .hljs-number,
+.lme-root .hljs-literal {
+	color: var(--syntax-number, var(--accent-fg));
+}
+
+.lme-root .hljs-function,
+.lme-root .hljs-title,
+.lme-root .hljs-attr,
+.lme-root .hljs-attribute {
+	color: var(--syntax-function, var(--fg-default));
+}
+
+.lme-root .hljs-comment {
+	color: var(--syntax-comment, var(--fg-muted));
+	font-style: italic;
+}
+
+.lme-root .hljs-class,
+.lme-root .hljs-built_in,
+.lme-root .hljs-selector-class,
+.lme-root .hljs-selector-id,
+.lme-root .hljs-meta {
+	color: var(--syntax-class, var(--accent-fg));
+}
+
+.lme-root .hljs-variable,
+.lme-root .hljs-params {
+	color: var(--syntax-parameter, var(--fg-body));
+}
+
+.lme-root .hljs-punctuation {
+	color: var(--syntax-punctuation, var(--fg-body));
+}
+
+/* --------------------------------------------------------------------------
+ * GFM Tables & Images
+ * -------------------------------------------------------------------------- */
+.lme-root .cm-table-widget,
+.lme-root .cm-table-editor {
+	padding: 2px 12px;
+}
+
+.lme-root .cm-table-widget table,
+.lme-root .cm-table-editor table {
+	border-collapse: collapse;
+	width: 100%;
+	font-size: 13px;
+}
+
+.lme-root .cm-table-widget th,
+.lme-root .cm-table-widget td,
+.lme-root .cm-table-editor th,
+.lme-root .cm-table-editor td {
+	border: 1px solid var(--border-default);
+	padding: 6px 10px;
+	color: var(--fg-body);
+}
+
+.lme-root .cm-table-widget th,
+.lme-root .cm-table-editor th {
+	background: var(--bg-raised);
+	color: var(--fg-default);
+	font-weight: 600;
+}
+
+.lme-root .cm-table-source {
+	background: color-mix(in oklab, var(--bg-raised) 70%, transparent);
+	font-family: var(--font-mono);
+	font-size: 12.5px;
+}
+
+.lme-root .cm-image-widget {
+	padding: 4px 12px;
+}
+
+.lme-root .cm-image-widget img {
+	border: 1px solid var(--border-subtle);
+	border-radius: 6px;
+}
+
+.lme-root .cm-image-loading {
+	background: var(--bg-raised);
+	border: 1px solid var(--border-subtle);
+	color: var(--fg-muted);
+}
+
+.lme-root .cm-image-error {
+	background: var(--danger-subtle, var(--bg-raised));
+	border: 1px solid var(--danger-border, var(--border-default));
+	color: var(--danger-fg, var(--fg-muted));
+}
+
+.lme-root .cm-image-alt {
+	color: var(--fg-muted);
+}
+
+.lme-root .cm-image-source {
+	background: var(--accent-subtle);
+}

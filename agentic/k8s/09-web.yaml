@@ -1,0 +1,174 @@
+# Shared PVCs for live workspace (core-agent <-> web <-> git-sync) and encrypted secrets vault.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: workspace-pvc
+  namespace: agent-stack
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 128Mi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vault-pvc
+  namespace: agent-stack
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 32Mi
+---
+# Least-privilege namespace-scoped RBAC so the web control plane can patch
+# Kubernetes Secrets (from the encrypted Secrets Vault) and agentgateway ConfigMap.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web-control-plane
+  namespace: agent-stack
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: web-control-plane
+  namespace: agent-stack
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - core-agent-secrets
+      - todo-mcp-secrets
+      - list-mcp-secrets
+      - space-secrets
+      - git-sync-secrets
+    verbs: ["get", "patch"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames:
+      - agentgateway-config-template
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: web-control-plane
+  namespace: agent-stack
+subjects:
+  - kind: ServiceAccount
+    name: web-control-plane
+    namespace: agent-stack
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: web-control-plane
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: agent-stack
+  labels:
+    app: web
+    tier: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+        tier: frontend
+    spec:
+      serviceAccountName: web-control-plane
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: agent-stack/web:local
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 3005
+          env:
+            - name: PORT
+              value: "3005"
+            - name: WORKSPACE_DIR
+              value: "/workspace"
+            - name: VAULT_PATH
+              value: "/data/secrets.enc.json"
+            - name: ADK_API_URL
+              value: "http://core-agent.agent-stack.svc.cluster.local:8080"
+            - name: K8S_NAMESPACE
+              value: "agent-stack"
+            - name: NODE_EXTRA_CA_CERTS
+              value: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+            - name: VAULT_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: vault-secrets
+                  key: VAULT_MASTER_KEY
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: workspace-live
+              mountPath: /workspace
+            - name: vault-data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: workspace-live
+          persistentVolumeClaim:
+            claimName: workspace-pvc
+        - name: vault-data
+          persistentVolumeClaim:
+            claimName: vault-pvc
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: agent-stack
+  labels:
+    app: web
+spec:
+  selector:
+    app: web
+  ports:
+    - name: http
+      port: 3005
+      targetPort: http

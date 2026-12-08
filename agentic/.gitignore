@@ -1,0 +1,27 @@
+# Environment & local secrets
+.env
+*.local.yaml
+
+# Go build artifacts & SQLite databases
+core-agent/bin/
+core-agent/core-agent
+*.db
+*.db-shm
+*.db-wal
+
+# Node / TypeScript
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# Local plugin JSON stores
+data/
+
+# OS / Editor
+.DS_Store
+.idea/
+.vscode/
+
+# React Router typegen
+.react-router/

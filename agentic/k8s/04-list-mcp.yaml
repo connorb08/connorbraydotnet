@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: list-mcp
+  namespace: agent-stack
+  labels:
+    app: list-mcp
+    tier: mcp-plugin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: list-mcp
+  template:
+    metadata:
+      labels:
+        app: list-mcp
+        tier: mcp-plugin
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: list-mcp
+          image: agent-stack/list-mcp:local
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 3002
+          env:
+            - name: PORT
+              value: "3002"
+            - name: DATA_FILE
+              value: "/tmp/list-data/list.json"
+            - name: LIST_READ_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: list-mcp-secrets
+                  key: LIST_READ_KEY
+            - name: LIST_WRITE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: list-mcp-secrets
+                  key: LIST_WRITE_KEY
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              cpu: 150m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /tmp/list-data
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: list-mcp
+  namespace: agent-stack
+  labels:
+    app: list-mcp
+spec:
+  selector:
+    app: list-mcp
+  ports:
+    - name: http
+      port: 3002
+      targetPort: http

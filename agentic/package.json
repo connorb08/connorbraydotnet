@@ -1,0 +1,57 @@
+{
+	"name": "agentic-monorepo",
+	"private": true,
+	"workspaces": {
+		"packages": [
+			"packages/*",
+			"core-agent-ts",
+			"web",
+			"plugins/*"
+		],
+		"catalog": {
+			"@base-ui/react": "1.9.0",
+			"@casl/ability": "^6.7.3",
+			"@codemirror/commands": "^6.8.1",
+			"@codemirror/lang-markdown": "^6.3.2",
+			"@codemirror/language": "^6.11.0",
+			"@codemirror/state": "^6.5.2",
+			"@codemirror/view": "^6.36.5",
+			"@fontsource-variable/cascadia-code": "5.3.0",
+			"@fontsource-variable/google-sans-flex": "5.3.2",
+			"@fontsource-variable/space-grotesk": "5.3.0",
+			"@google/adk": "latest",
+			"@google/adk-devtools": "latest",
+			"@google/genai": "latest",
+			"@lezer/markdown": "^1.4.3",
+			"@modelcontextprotocol/sdk": "^1.26.0",
+			"@react-router/dev": "^7.5.0",
+			"@react-router/node": "^7.5.0",
+			"@react-router/serve": "^7.5.0",
+			"@types/bun": "latest",
+			"@types/express": "^4.17.21",
+			"@types/node": "^22.13.10",
+			"@types/react": "^19.1.0",
+			"@types/react-dom": "^19.1.0",
+			"awilix": "14.0.1",
+			"codemirror-live-markdown": "latest",
+			"express": "^4.21.2",
+			"isbot": "^5.1.22",
+			"react": "^19.1.0",
+			"react-dom": "^19.1.0",
+			"react-icons": "5.7.0",
+			"react-photo-album": "3.6.2",
+			"react-router": "^7.5.0",
+			"tsx": "^4.19.3",
+			"typescript": "^5.8.2",
+			"vite": "^6.2.0",
+			"yaml": "^2.7.1",
+			"zod": "^4.3.0"
+		}
+	},
+	"scripts": {
+		"test": "bun test packages/ core-agent-ts/tests/",
+		"typecheck": "bun run --filter '*' typecheck",
+		"dev:web": "bun run --filter @agent-stack/web dev",
+		"dev:agent": "bun run --filter @agent-stack/core-agent-ts dev"
+	}
+}

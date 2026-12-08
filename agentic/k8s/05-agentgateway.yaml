@@ -1,0 +1,267 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentgateway
+  namespace: agent-stack
+  labels:
+    app: agentgateway
+    tier: gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agentgateway
+  template:
+    metadata:
+      labels:
+        app: agentgateway
+        tier: gateway
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Render secret placeholders into an in-memory tmpfs config file so
+        # real MCP credentials never touch disk or ConfigMaps.
+        - name: render-config
+          image: alpine:3.21
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              sed \
+                -e "s|\${TODO_AGENT_TOKEN}|${TODO_AGENT_TOKEN}|g" \
+                -e "s|\${AGENT_TOKEN_SECRET}|${AGENT_TOKEN_SECRET}|g" \
+                -e "s|\${TODO_API_KEY}|${TODO_API_KEY}|g" \
+                -e "s|\${LIST_READ_KEY}|${LIST_READ_KEY}|g" \
+                -e "s|\${LIST_WRITE_KEY}|${LIST_WRITE_KEY}|g" \
+                /template/agentgateway-config.yaml > /rendered/agentgateway-config.yaml
+              # Allow agentgateway's non-root process and git-sync sidecar to update config live
+              chmod 0777 /rendered
+              chmod 0666 /rendered/agentgateway-config.yaml
+          env:
+            - name: TODO_AGENT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: core-agent-secrets
+                  key: TODO_AGENT_TOKEN
+            - name: AGENT_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: core-agent-secrets
+                  key: AGENT_TOKEN_SECRET
+            - name: TODO_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: todo-mcp-secrets
+                  key: TODO_API_KEY
+            - name: LIST_READ_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: list-mcp-secrets
+                  key: LIST_READ_KEY
+            - name: LIST_WRITE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: list-mcp-secrets
+                  key: LIST_WRITE_KEY
+          volumeMounts:
+            - name: config-template
+              mountPath: /template
+              readOnly: true
+            - name: rendered-config
+              mountPath: /rendered
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      containers:
+        - name: agentgateway
+          image: cr.agentgateway.dev/agentgateway:latest
+          imagePullPolicy: IfNotPresent
+          args:
+            - "-f"
+            - "/config/agentgateway-config.yaml"
+          ports:
+            - name: mcp
+              containerPort: 3000
+            - name: llm
+              containerPort: 4000
+            - name: admin-ui
+              containerPort: 15000
+          env:
+            - name: ADMIN_ADDR
+              value: "0.0.0.0:15000"
+            - name: OPENROUTER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-agent-secrets
+                  key: LLM_API_KEY
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-agent-secrets
+                  key: OPENAI_API_KEY
+                  optional: true
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-agent-secrets
+                  key: GEMINI_API_KEY
+                  optional: true
+            - name: OLLAMA_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-agent-secrets
+                  key: OLLAMA_API_KEY
+                  optional: true
+            - name: SESSION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: git-sync-secrets
+                  key: SESSION_KEY
+          resources:
+            requests:
+              cpu: 50m
+              memory: 48Mi
+            limits:
+              cpu: 250m
+              memory: 160Mi
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: admin-ui
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: rendered-config
+              mountPath: /config
+            - name: tmp
+              mountPath: /tmp
+
+        # Bidirectional Git sync sidecar for gateway/agentgateway-config.yaml.
+        # Pulls Git commits -> re-renders into /config (hot-reloaded by agentgateway).
+        # Watches Admin UI edits -> redacts secrets -> commits & pushes to Git.
+        - name: gateway-git-sync
+          image: agent-stack/git-sync:local
+          imagePullPolicy: Never
+          command: ["/bin/sh", "/scripts/sync-gateway.sh"]
+          env:
+            - name: HOME
+              value: "/git-work"
+            - name: TODO_AGENT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: core-agent-secrets
+                  key: TODO_AGENT_TOKEN
+            - name: AGENT_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: core-agent-secrets
+                  key: AGENT_TOKEN_SECRET
+            - name: TODO_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: todo-mcp-secrets
+                  key: TODO_API_KEY
+            - name: LIST_READ_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: list-mcp-secrets
+                  key: LIST_READ_KEY
+            - name: LIST_WRITE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: list-mcp-secrets
+                  key: LIST_WRITE_KEY
+            - name: OPENROUTER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: core-agent-secrets
+                  key: LLM_API_KEY
+          envFrom:
+            - secretRef:
+                name: git-sync-secrets
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config-template
+              mountPath: /template
+              readOnly: true
+            - name: rendered-config
+              mountPath: /config
+            - name: git-sync-scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: git-work
+              mountPath: /git-work
+      volumes:
+        - name: config-template
+          configMap:
+            name: agentgateway-config-template
+        - name: rendered-config
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: git-sync-scripts
+          configMap:
+            name: git-sync-scripts
+            defaultMode: 0755
+        - name: git-work
+          emptyDir:
+            medium: Memory
+            sizeLimit: 32Mi
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 8Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agentgateway
+  namespace: agent-stack
+  labels:
+    app: agentgateway
+spec:
+  selector:
+    app: agentgateway
+  ports:
+    - name: mcp
+      port: 3000
+      targetPort: mcp
+    - name: llm
+      port: 4000
+      targetPort: llm
+    - name: admin-ui
+      port: 15000
+      targetPort: admin-ui

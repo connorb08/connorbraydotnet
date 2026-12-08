@@ -1,0 +1,124 @@
+# Resources, keys & access profiles
+#
+# Full reference: docs/AUTH.md
+#
+#   keys:        named upstream credentials (secret name in the Vault / env, never plaintext)
+#   profiles:    least-privilege access levels an agent can be granted as `<resource>:<profile>`
+#     key:            which key the profile calls the upstream with (inherited from parents if omitted)
+#     tools:          allowlist; omitted = NO tools. `["*"]` must be written explicitly
+#     deny_tools:     always blocked, even with `tools: ["*"]` or via `inherits`
+#     inherits:       include a parent profile's tools, key, tool_auth and constraints
+#     tool_auth:      per-tool key override (`<tool>: <keyName>`)
+#     constraints:    argument / CEL checks for every tool in the profile
+#     tool_constraints: argument / CEL checks for one tool (replaces the parent's entry for that tool)
+#
+# Built-in non-removable resources: memory (read, write), artifacts (read, write).
+# When an agent holds several profiles of one resource, the highest `priority` wins.
+# `!<resource>:<profile>` on an agent / skill / workflow removes that profile's tools.
+
+resources:
+  todo:
+    type: mcp
+    url: https://todo.tail717c1.ts.net/api/v2/mcp
+    description: Vikunja native v2 MCP server (tasks, projects, labels)
+    keys:
+      api:
+        secret: TODO_API_KEY
+        description: Vikunja API token
+    profiles:
+      read:
+        priority: 10
+        key: api
+        tools:
+          - filter_syntax
+          - find_action
+          - do_action
+          - labels_list
+          - labels_read
+          - projects_list
+          - projects_read
+          - task_assignees_list
+          - task_comments_list
+          - task_comments_read
+          - tasks_list
+          - tasks_read
+          - users_search
+        tool_constraints:
+          # do_action can run any Vikunja action: only allow read-only ones here.
+          do_action:
+            allowed_args:
+              action:
+                - buckets_list
+                - filters_read
+                - notifications_list
+                - project_tasks_list
+                - project_teams_list
+                - project_users_list
+                - project_view_buckets_tasks_list
+                - project_view_tasks_list
+                - project_views_list
+                - project_views_read
+                - projects_users_search
+                - reactions_list
+                - task_attachments_list
+                - task_labels_list
+                - tasks_read_by_index
+                - teams_list
+                - teams_read
+      write:
+        priority: 20
+        inherits: [read]
+        tools: ["*"]
+        deny_tools:
+          - labels_delete
+          - projects_delete
+          - task_assignees_delete
+          - task_comments_delete
+          - tasks_delete
+        tool_constraints:
+          # Writers may create/update through do_action, but not delete or change sharing.
+          do_action:
+            denied_args:
+              action:
+                - buckets_delete
+                - filters_delete
+                - notifications_delete_all
+                - project_teams_create
+                - project_teams_delete
+                - project_teams_update
+                - project_users_create
+                - project_users_delete
+                - project_users_update
+                - project_views_delete
+                - reactions_delete
+                - task_attachments_delete
+                - task_labels_delete
+                - tasks_relations_delete
+                - teams_create
+                - teams_delete
+                - teams_members_add
+                - teams_members_remove
+                - teams_members_toggle_admin
+                - teams_update
+
+  list:
+    type: mcp
+    url: http://list-mcp.agent-stack.svc.cluster.local:3002/mcp
+    description: Local list MCP demonstrating separate read vs write upstream keys
+    keys:
+      reader:
+        secret: LIST_READ_KEY
+        description: Read-only list token
+      writer:
+        secret: LIST_WRITE_KEY
+        description: Read/write list token
+    profiles:
+      read:
+        priority: 10
+        key: reader
+        tools: [read_list]
+      write:
+        priority: 20
+        inherits: [read]
+        key: writer
+        tools: [add_item]

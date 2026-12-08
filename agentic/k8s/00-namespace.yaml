@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agent-stack
+  labels:
+    app.kubernetes.io/part-of: agent-stack
