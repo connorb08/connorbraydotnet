@@ -8,6 +8,7 @@ import { MetricsServerApp } from "./metrics-server";
 import { MonitoringApp } from "./monitoring";
 import { NetbirdHost } from "./netbird";
 import { NetbirdIngress } from "./netbird-ingress";
+import { NetbirdProxy } from "./netbird-proxy";
 import { PortainerApp } from "./portainer";
 import { ClusterTailscaleOperator } from "./tailscale";
 import { VaultApp } from "./vault";
@@ -24,6 +25,7 @@ export class ClusterApps extends ComponentResource {
 	public readonly monitoring: MonitoringApp;
 	public readonly netbird: NetbirdHost;
 	public readonly netbirdIngress: NetbirdIngress;
+	public readonly netbirdProxy: NetbirdProxy;
 	public readonly certificates: ClusterCertificateManager;
 	public readonly postgresql: PostgresqlDatabase;
 	public readonly gateway: ClusterGateway;
@@ -72,6 +74,9 @@ export class ClusterApps extends ComponentResource {
 		this.vault = new VaultApp(this.tailscale.chart, this.storage, { parent: this });
 		this.apps.push(this.vault.name);
 		this.gateway = new ClusterGateway(this.certificates, { parent: this });
+		this.netbirdProxy = new NetbirdProxy(this.netbird, this.storage, this.gateway, {
+			parent: this,
+		});
 		this.authentik = new AuthentikApp(
 			this.postgresql.database("authentik"),
 			this.gateway,

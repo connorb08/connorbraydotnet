@@ -1,5 +1,5 @@
 import type { ClusterCertificateManager } from "../apps/cert-manager";
-import type { ComponentResourceOptions } from "@pulumi/pulumi";
+import type { ComponentResourceOptions, Output } from "@pulumi/pulumi";
 import type * as Cloudflare from "inf-cloudflare";
 import { apiextensions, core, helm } from "@pulumi/kubernetes";
 import { ComponentResource, Config, secret } from "@pulumi/pulumi";
@@ -8,9 +8,13 @@ import { TypedStackReference } from "inf-shared/stack-ref";
 export class ClusterGateway extends ComponentResource {
 	public readonly gateway: apiextensions.CustomResource;
 	public readonly hostname: string;
+	public readonly brayDomainName: Output<string>;
+	public readonly netbirdProxyDomain: Output<string>;
 	public readonly namespaceName = "envoy-gateway-system";
 	public readonly name = "public";
 	public readonly listenerName = "https";
+	public readonly netbirdProxyListenerName = "netbird-proxy-tls";
+	public readonly netbirdCustomDomainListenerName = "bray-wildcard-tls";
 
 	// oxlint-disable-next-line max-lines-per-function -- Keep the single-node Gateway and its TLS dependencies together.
 	constructor(
@@ -126,7 +130,8 @@ export class ClusterGateway extends ComponentResource {
 			},
 			{ parent: this, dependsOn: [issuer] },
 		);
-		const brayDomainName = cloudflare.requireOutput("brayDomainName");
+		this.brayDomainName = cloudflare.requireOutput("brayDomainName");
+		this.netbirdProxyDomain = cloudflare.requireOutput("netbirdProxyDomain");
 		const brayCertificate = new apiextensions.CustomResource(
 			"gateway-bray-certificate",
 			{
@@ -139,7 +144,10 @@ export class ClusterGateway extends ComponentResource {
 				},
 				spec: {
 					secretName: "bray-sh-tls",
-					dnsNames: [brayDomainName, brayDomainName.apply((domain) => `*.${domain}`)],
+					dnsNames: [
+						this.brayDomainName,
+						this.brayDomainName.apply((domain) => `*.${domain}`),
+					],
 					issuerRef: { name: issuer.metadata.name, kind: "Issuer" },
 				},
 			},
@@ -242,15 +250,9 @@ export class ClusterGateway extends ComponentResource {
 								kinds: [{ kind: "HTTPRoute" }],
 							},
 						},
-						...[
-							{ name: "bray-https", hostname: brayDomainName },
-							{
-								name: "bray-wildcard-https",
-								hostname: brayDomainName.apply((domain) => `*.${domain}`),
-							},
-						].map(({ name, hostname }) => ({
-							name,
-							hostname,
+						{
+							name: "bray-https",
+							hostname: this.brayDomainName,
 							protocol: "HTTPS",
 							port: 443,
 							tls: {
@@ -263,6 +265,31 @@ export class ClusterGateway extends ComponentResource {
 									selector: { matchLabels: { "gateway.bray.sh/access": "true" } },
 								},
 								kinds: [{ kind: "HTTPRoute" }],
+							},
+						},
+						...[
+							{
+								name: this.netbirdCustomDomainListenerName,
+								hostname: this.brayDomainName.apply((domain) => `*.${domain}`),
+							},
+							{
+								name: this.netbirdProxyListenerName,
+								hostname: this.netbirdProxyDomain.apply((domain) => `*.${domain}`),
+							},
+						].map(({ name, hostname }) => ({
+							name,
+							hostname,
+							protocol: "TLS",
+							port: 443,
+							tls: { mode: "Passthrough" },
+							allowedRoutes: {
+								namespaces: {
+									from: "Selector",
+									selector: {
+										matchLabels: { "kubernetes.io/metadata.name": "netbird" },
+									},
+								},
+								kinds: [{ kind: "TLSRoute" }],
 							},
 						})),
 					],

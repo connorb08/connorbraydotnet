@@ -66,6 +66,7 @@ beforeAll(async () => {
 					state.outputs = {
 						certManagerToken: "test-generated-cloudflare-token",
 						brayDomainName: "bray.sh",
+						netbirdProxyDomain: "pxy.bray.sh",
 					};
 					state.secretOutputNames = ["certManagerToken"];
 				}
@@ -93,6 +94,7 @@ beforeAll(async () => {
 			"cluster:netbirdEncryptionKey": Buffer.alloc(32, 1).toString("base64"),
 			"cluster:netbirdDatabasePassword": "test-netbird-database-password",
 			"cluster:netbirdPostgresPassword": "test-netbird-postgres-password",
+			"cluster:netbirdProxyToken": "nbx_test_proxy_token",
 			"cluster:authentikBootstrapPassword": "test-authentik-bootstrap-password",
 			"cluster:cloudflareStack": "organization/Cloudflare/dev",
 			"cluster:acmeEmail": "acme@example.com",
@@ -108,6 +110,7 @@ beforeAll(async () => {
 			"cluster:netbirdEncryptionKey",
 			"cluster:netbirdDatabasePassword",
 			"cluster:netbirdPostgresPassword",
+			"cluster:netbirdProxyToken",
 			"cluster:authentikBootstrapPassword",
 		],
 	);
@@ -432,7 +435,7 @@ test("exposes Authentik with a TLS Gateway and a direct node HTTPS hostPort, wit
 		"kubernetes:gateway.networking.k8s.io/v1:Gateway",
 	);
 	const listeners = await resolveOutput(output(gateway.props.spec.listeners));
-	expect(listeners).toHaveLength(3);
+	expect(listeners).toHaveLength(4);
 	expect(listeners).toContainEqual(
 		expect.objectContaining({
 			hostname: "identity.connorbray.net",
@@ -465,34 +468,43 @@ test("exposes Authentik with a TLS Gateway and a direct node HTTPS hostPort, wit
 	});
 });
 
-test("prepares bray.sh apex and wildcard TLS listeners without attaching applications", async () => {
+test("prepares bray.sh apex HTTPS listener and passes wildcard *.bray.sh TLS through to NetBird proxy", async () => {
 	const gateway = registration(
 		"public-gateway",
 		"kubernetes:gateway.networking.k8s.io/v1:Gateway",
 	);
 	const listeners = await resolveOutput(output(gateway.props.spec.listeners));
-	for (const [name, hostname] of [
-		["bray-https", "bray.sh"],
-		["bray-wildcard-https", "*.bray.sh"],
-	]) {
-		expect(listeners).toContainEqual({
-			name,
-			hostname,
-			protocol: "HTTPS",
-			port: 443,
-			tls: {
-				mode: "Terminate",
-				certificateRefs: [{ kind: "Secret", name: "bray-sh-tls" }],
+	expect(listeners).toContainEqual({
+		name: "bray-https",
+		hostname: "bray.sh",
+		protocol: "HTTPS",
+		port: 443,
+		tls: {
+			mode: "Terminate",
+			certificateRefs: [{ kind: "Secret", name: "bray-sh-tls" }],
+		},
+		allowedRoutes: {
+			namespaces: {
+				from: "Selector",
+				selector: { matchLabels: { "gateway.bray.sh/access": "true" } },
 			},
-			allowedRoutes: {
-				namespaces: {
-					from: "Selector",
-					selector: { matchLabels: { "gateway.bray.sh/access": "true" } },
-				},
-				kinds: [{ kind: "HTTPRoute" }],
+			kinds: [{ kind: "HTTPRoute" }],
+		},
+	});
+	expect(listeners).toContainEqual({
+		name: "bray-wildcard-tls",
+		hostname: "*.bray.sh",
+		protocol: "TLS",
+		port: 443,
+		tls: { mode: "Passthrough" },
+		allowedRoutes: {
+			namespaces: {
+				from: "Selector",
+				selector: { matchLabels: { "kubernetes.io/metadata.name": "netbird" } },
 			},
-		});
-	}
+			kinds: [{ kind: "TLSRoute" }],
+		},
+	});
 	const certificate = registration("gateway-bray-certificate");
 	expect(await resolveOutput(output(certificate.props.spec))).toEqual({
 		secretName: "bray-sh-tls",
@@ -508,6 +520,86 @@ test("prepares bray.sh apex and wildcard TLS listeners without attaching applica
 			)
 			.some((resource) => JSON.stringify(resource.inputs).includes("bray.sh")),
 	).toBe(false);
+});
+
+test("deploys NetBird reverse proxy behind TLS passthrough listeners on the public gateway", async () => {
+	const gateway = registration(
+		"public-gateway",
+		"kubernetes:gateway.networking.k8s.io/v1:Gateway",
+	);
+	const listeners = await resolveOutput(output(gateway.props.spec.listeners));
+	expect(listeners).toContainEqual({
+		name: "netbird-proxy-tls",
+		hostname: "*.pxy.bray.sh",
+		protocol: "TLS",
+		port: 443,
+		tls: { mode: "Passthrough" },
+		allowedRoutes: {
+			namespaces: {
+				from: "Selector",
+				selector: { matchLabels: { "kubernetes.io/metadata.name": "netbird" } },
+			},
+			kinds: [{ kind: "TLSRoute" }],
+		},
+	});
+
+	const deployment = registration(
+		"netbird-reverse-proxy",
+		"kubernetes:apps/v1:Deployment",
+	);
+	const container = await resolveOutput(
+		output(deployment.props.spec.template.spec.containers[0]),
+	);
+	expect(container.image).toBe("netbirdio/reverse-proxy:0.83.1");
+	expect(container.env).toEqual(
+		expect.arrayContaining([
+			{ name: "NB_PROXY_DOMAIN", value: "pxy.bray.sh" },
+			{ name: "NB_PROXY_MANAGEMENT_ADDRESS", value: "http://netbird-server:80" },
+			{ name: "NB_PROXY_ALLOW_INSECURE", value: "true" },
+			{ name: "NB_PROXY_ACME_CERTIFICATES", value: "true" },
+			{ name: "NB_PROXY_ACME_CHALLENGE_TYPE", value: "tls-alpn-01" },
+			{ name: "NB_PROXY_PRIVATE", value: "true" },
+			{ name: "NB_PROXY_ADDRESS", value: ":443" },
+			{
+				name: "NB_PROXY_TOKEN",
+				valueFrom: {
+					secretKeyRef: { name: "netbird-reverse-proxy-token", key: "token" },
+				},
+			},
+		]),
+	);
+
+	const route = registration(
+		"netbird-reverse-proxy-tls-route",
+		"kubernetes:gateway.networking.k8s.io/v1:TLSRoute",
+	);
+	expect(await resolveOutput(output(route.props.spec))).toEqual({
+		parentRefs: [
+			{
+				name: "public",
+				namespace: "envoy-gateway-system",
+				sectionName: "netbird-proxy-tls",
+			},
+		],
+		hostnames: ["*.pxy.bray.sh"],
+		rules: [{ backendRefs: [{ name: "netbird-reverse-proxy", port: 443 }] }],
+	});
+
+	const customDomainRoute = registration(
+		"netbird-reverse-proxy-bray-tls-route",
+		"kubernetes:gateway.networking.k8s.io/v1:TLSRoute",
+	);
+	expect(await resolveOutput(output(customDomainRoute.props.spec))).toEqual({
+		parentRefs: [
+			{
+				name: "public",
+				namespace: "envoy-gateway-system",
+				sectionName: "bray-wildcard-tls",
+			},
+		],
+		hostnames: ["*.bray.sh"],
+		rules: [{ backendRefs: [{ name: "netbird-reverse-proxy", port: 443 }] }],
+	});
 });
 
 test("deploys Authentik server and worker using their own shared database and an HTTPRoute", async () => {

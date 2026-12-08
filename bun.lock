@@ -3608,7 +3608,7 @@
 
     "inf-apps-netbird/@pulumi/netbird": ["@pulumi/netbird@file:infrastructure/apps/netbird/sdks/netbird", { "dependencies": { "@pulumi/pulumi": "^3.269.0", "@types/node": "^20", "typescript": "^4.7.0" } }],
 
-    "inf-apps-portainer/@pulumi/portainer": ["@pulumi/portainer@file:infrastructure/apps/portainer/sdks/portainer", { "dependencies": { "@pulumi/pulumi": "^3.269.0", "@types/node": "^20", "typescript": "^4.7.0" }, "hasInstallScript": true }],
+    "inf-apps-portainer/@pulumi/portainer": ["@pulumi/portainer@file:infrastructure/apps/portainer/sdks/portainer", { "dependencies": { "@pulumi/pulumi": "^3.269.0", "@types/node": "^20", "typescript": "^4.7.0" } }],
 
     "inf-secrets/@pulumi/bitwarden": ["@pulumi/bitwarden@file:infrastructure/secrets/sdks/bitwarden", { "dependencies": { "@pulumi/pulumi": "^3.269.0", "@types/node": "^20", "typescript": "^4.7.0" } }],
 

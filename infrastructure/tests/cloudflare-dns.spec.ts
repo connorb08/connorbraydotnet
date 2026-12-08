@@ -77,6 +77,8 @@ test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret t
 			hostname: output(dns.authentikHostname),
 			recordId: dns.authentikRecordId,
 			brayRecordIds: dns.brayRecordIds,
+			netbirdProxyDomain: output(dns.netbirdProxyDomain),
+			netbirdProxyRecordIds: dns.netbirdProxyRecordIds,
 		};
 	});
 	await runtime.disconnect();
@@ -86,7 +88,7 @@ test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret t
 		{ accountId: "test-account", name: "gallery-preview" },
 	]);
 	expect(protectedBuckets).toEqual(["gallery", "gallery-preview"]);
-	expect(records).toHaveLength(3);
+	expect(records).toHaveLength(5);
 	expect(records).toEqual(
 		expect.arrayContaining([
 			{
@@ -97,14 +99,38 @@ test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret t
 				proxied: false,
 				ttl: 300,
 			},
-			...["bray.sh", "*.bray.sh"].map((name) => ({
+			{
 				zoneId: "bray-zone",
-				name,
+				name: "bray.sh",
 				type: "A",
 				content: "203.0.113.42",
 				proxied: false,
 				ttl: 300,
-			})),
+			},
+			{
+				zoneId: "bray-zone",
+				name: "*.bray.sh",
+				type: "CNAME",
+				content: "pxy.bray.sh",
+				proxied: false,
+				ttl: 300,
+			},
+			{
+				zoneId: "bray-zone",
+				name: "pxy.bray.sh",
+				type: "A",
+				content: "203.0.113.42",
+				proxied: false,
+				ttl: 300,
+			},
+			{
+				zoneId: "bray-zone",
+				name: "*.pxy.bray.sh",
+				type: "CNAME",
+				content: "pxy.bray.sh",
+				proxied: false,
+				ttl: 300,
+			},
 		]),
 	);
 	expect(lookups).toContainEqual({

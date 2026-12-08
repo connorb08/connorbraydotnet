@@ -2,7 +2,7 @@
 	"name": "inf-apps-netbird",
 	"private": true,
 	"type": "module",
-	"main": "index.ts",
+	"main": "src/index.ts",
 	"scripts": {
 		"sdk:build": "tsc -p node_modules/@pulumi/netbird/tsconfig.json",
 		"build": "tsc -b",

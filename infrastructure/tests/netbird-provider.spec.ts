@@ -3,7 +3,8 @@ import { resolveOutput } from "./mock-runtime";
 import { isSecret, runtime } from "@pulumi/pulumi";
 import { expect, test } from "bun:test";
 
-test("manages Authentik as an additional NetBird identity provider with an explicit admin provider", async () => {
+// oxlint-disable-next-line max-lines-per-function
+test("manages Authentik OIDC, int.bray.sh DNS zone, bray.sh custom domain, networks, groups, and policies", async () => {
 	const resources: MockResourceArgs[] = [];
 	await runtime.setMocks(
 		{
@@ -12,7 +13,11 @@ test("manages Authentik as an additional NetBird identity provider with an expli
 				const state = { ...args.inputs };
 				if (args.type === "pulumi:pulumi:StackReference") {
 					if (args.inputs.name === "organization/cluster/dev") {
-						state.outputs = { netbirdUrl: "https://netbird.example-tailnet.ts.net" };
+						state.outputs = {
+							netbirdUrl: "https://netbird.example-tailnet.ts.net",
+							brayDomainName: "bray.sh",
+							netbirdProxyDomain: "pxy.bray.sh",
+						};
 						state.secretOutputNames = [];
 					} else if (args.inputs.name === "organization/authentik/dev") {
 						state.outputs = {
@@ -25,9 +30,25 @@ test("manages Authentik as an additional NetBird identity provider with an expli
 						throw new Error(`Unexpected stack reference: ${args.inputs.name}`);
 					}
 				}
+				if (args.type === "netbird:index/reverseProxyDomain:ReverseProxyDomain") {
+					state.type = "custom";
+					state.validated = true;
+				}
 				return { id: args.name, state };
 			},
-			call: (args) => args.inputs,
+			call: (args) => {
+				if (args.token === "netbird:index/getGroup:getGroup") {
+					expect(args.inputs.name).toBe("All");
+					return {
+						id: "group-all",
+						issued: "api",
+						name: "All",
+						peers: [],
+						resources: [],
+					};
+				}
+				return args.inputs;
+			},
 		},
 		"netbird",
 		"test",
@@ -43,15 +64,22 @@ test("manages Authentik as an additional NetBird identity provider with an expli
 			expect(await resolveOutput(app.authentikRedirectUrl)).toBe(
 				"https://netbird.example-tailnet.ts.net/oauth2/callback",
 			);
+			expect(await resolveOutput(app.internalDnsDomain)).toBe("int.bray.sh");
+			expect(await resolveOutput(app.customProxyDomain)).toBe("bray.sh");
 			return {};
 		});
 	} finally {
 		await runtime.disconnect();
 	}
+
 	const provider = resources.find(
 		(resource) => resource.type === "pulumi:providers:netbird",
 	);
 	expect(provider?.inputs.managementUrl).toBe("https://netbird.example-tailnet.ts.net");
+	expect(
+		resources.filter((resource) => resource.type === "pulumi:providers:netbird"),
+	).toHaveLength(1);
+
 	const connector = resources.find(
 		(resource) => resource.type === "netbird:index/identityProvider:IdentityProvider",
 	);
@@ -62,7 +90,71 @@ test("manages Authentik as an additional NetBird identity provider with an expli
 		clientId: "netbird",
 		issuer: "https://identity.example.com/application/o/netbird/",
 	});
-	expect(
-		resources.filter((resource) => resource.type === "pulumi:providers:netbird"),
-	).toHaveLength(1);
+
+	const dnsZone = resources.find(
+		(resource) => resource.type === "netbird:index/dnsZone:DnsZone",
+	);
+	expect(dnsZone?.inputs).toMatchObject({
+		name: "int.bray.sh",
+		domain: "int.bray.sh",
+		enabled: true,
+		enableSearchDomain: true,
+		distributionGroups: ["group-all"],
+	});
+
+	const proxyDomain = resources.find(
+		(resource) => resource.type === "netbird:index/reverseProxyDomain:ReverseProxyDomain",
+	);
+	expect(proxyDomain?.inputs).toMatchObject({
+		domain: "bray.sh",
+		targetCluster: "pxy.bray.sh",
+	});
+
+	const groupNames = resources
+		.filter((resource) => resource.type === "netbird:index/group:Group")
+		.map((resource) => resource.inputs.name);
+	expect(groupNames).toEqual([
+		"Admins",
+		"Media Users",
+		"Homelab Users",
+		"Homelab Routers",
+		"Media Servers",
+		"Homelab Servers",
+	]);
+
+	const networks = resources
+		.filter((resource) => resource.type === "netbird:index/network:Network")
+		.map((resource) => resource.inputs.name);
+	expect(networks).toEqual(["Media", "Homelab"]);
+
+	const jellyfinResource = resources.find(
+		(resource) => resource.type === "netbird:index/networkResource:NetworkResource",
+	);
+	expect(jellyfinResource?.inputs).toMatchObject({
+		networkId: "media",
+		name: "Jellyfin",
+		address: "jellyfin.int.bray.sh",
+		groups: ["media-servers"],
+		enabled: false,
+	});
+
+	const jellyfinPolicy = resources.find(
+		(resource) =>
+			resource.type === "netbird:index/policy:Policy" &&
+			resource.name === "jellyfin-access",
+	);
+	expect(jellyfinPolicy?.inputs).toMatchObject({
+		name: "Jellyfin Access",
+		enabled: true,
+		rules: [
+			expect.objectContaining({
+				action: "accept",
+				bidirectional: false,
+				protocol: "tcp",
+				ports: ["8096", "8920"],
+				sources: ["admins", "media-users"],
+				destinations: ["media-servers"],
+			}),
+		],
+	});
 });

@@ -22,6 +22,7 @@ const originIpv4 = oracle.requireOutput("publicIp").apply((value: unknown) => {
 });
 const domainName = config.get("domainName") ?? "connorbray.net";
 export const brayDomainName = "bray.sh";
+export const netbirdProxyDomain = `pxy.${brayDomainName}`;
 export const authentikHostname =
 	config.get("authentikHostname") ?? `identity.${domainName}`;
 const [zone, brayZone] = await Promise.all([
@@ -46,17 +47,49 @@ const dnsRecord = new DnsRecord("authentik", {
 	ttl: 300,
 });
 
-const brayRecords = [brayDomainName, `*.${brayDomainName}`].map(
-	(name, index) =>
-		new DnsRecord(index === 0 ? "bray-apex" : "bray-wildcard", {
+const brayRecords = [
+	new DnsRecord("bray-apex", {
+		zoneId: brayZone.id,
+		name: brayDomainName,
+		type: "A",
+		content: originIpv4,
+		proxied: false,
+		ttl: 300,
+	}),
+	// CNAME wildcard satisfies NetBird's `validation.bray.sh` lookup while routing
+	// `*.bray.sh` to the proxy cluster; explicit records still override it.
+	new DnsRecord(
+		"bray-wildcard",
+		{
 			zoneId: brayZone.id,
-			name,
-			type: "A",
-			content: originIpv4,
+			name: `*.${brayDomainName}`,
+			type: "CNAME",
+			content: netbirdProxyDomain,
 			proxied: false,
 			ttl: 300,
-		}),
-);
+		},
+		{ deleteBeforeReplace: true },
+	),
+];
+
+const netbirdProxyRecords = [
+	new DnsRecord("netbird-proxy", {
+		zoneId: brayZone.id,
+		name: netbirdProxyDomain,
+		type: "A",
+		content: originIpv4,
+		proxied: false,
+		ttl: 300,
+	}),
+	new DnsRecord("netbird-proxy-wildcard", {
+		zoneId: brayZone.id,
+		name: `*.${netbirdProxyDomain}`,
+		type: "CNAME",
+		content: netbirdProxyDomain,
+		proxied: false,
+		ttl: 300,
+	}),
+];
 
 const zoneScope = "com.cloudflare.api.account.zone";
 const [editDns, readZone] = await Promise.all(
@@ -113,4 +146,5 @@ const galleryBuckets = ["gallery", "gallery-preview"].map(
 export const authentikRecordId = dnsRecord.id;
 export const galleryBucketNames = galleryBuckets.map((bucket) => bucket.name);
 export const brayRecordIds = brayRecords.map((record) => record.id);
+export const netbirdProxyRecordIds = netbirdProxyRecords.map((record) => record.id);
 export const certManagerToken = secret(accountToken.value);

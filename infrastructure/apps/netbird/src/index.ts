@@ -1,19 +1,8 @@
-// netbirdio/netbird terraform provider
-
-// Authelia auth?
-
-// ory hydra and ory kratos?
-
-// authentik?
-
-// authentik - Using the Gateway API
-
-// Yes, you can map multiple domains to the same public IP address and route them to different Kubernetes services.
-
-// vikunja
-
 import type * as Authentik from "inf-apps-auth";
 import type * as Cluster from "inf-cluster";
+import { createInternalDns } from "./dns";
+import { createNetworksAndAccess } from "./networks";
+import { createCustomDomains } from "./proxy";
 import { IdentityProvider, Provider } from "@pulumi/netbird";
 import { Config } from "@pulumi/pulumi";
 import { requireCredential } from "inf-shared/config";
@@ -22,10 +11,15 @@ import { StackRef } from "inf-shared/stack-ref";
 const cluster = StackRef<typeof Cluster>("cluster");
 const authentik = StackRef<typeof Authentik>("authentik");
 const managementUrl = cluster.requireOutput("netbirdUrl");
+const brayDomainName = cluster.requireOutput("brayDomainName");
+const netbirdProxyDomain = cluster.requireOutput("netbirdProxyDomain");
+const internalDomain = brayDomainName.apply((domain) => `int.${domain}`);
+
 const provider = new Provider("netbird", {
 	managementUrl,
 	token: requireCredential(new Config("app"), "netbirdApiToken", "NetBird"),
 });
+
 const identityProvider = new IdentityProvider(
 	"authentik",
 	{
@@ -38,7 +32,41 @@ const identityProvider = new IdentityProvider(
 	{ provider },
 );
 
+const { internalZone } = createInternalDns(provider, internalDomain);
+const { brayCustomDomain } = createCustomDomains(
+	provider,
+	brayDomainName,
+	netbirdProxyDomain,
+);
+const { groups, networks, resources, policies } = createNetworksAndAccess(
+	provider,
+	internalDomain,
+);
+
 export const authentikIdentityProviderId = identityProvider.id;
 export const authentikRedirectUrl = managementUrl.apply(
 	(url) => `${url}/oauth2/callback`,
 );
+export const internalDnsZoneId = internalZone.id;
+export const internalDnsDomain = internalDomain;
+export const customProxyDomainId = brayCustomDomain.id;
+export const customProxyDomain = brayCustomDomain.domain;
+export const customProxyDomainValidated = brayCustomDomain.validated;
+export const groupIds = {
+	admins: groups.admins.id,
+	mediaUsers: groups.mediaUsers.id,
+	homelabUsers: groups.homelabUsers.id,
+	homelabRouters: groups.homelabRouters.id,
+	mediaServers: groups.mediaServers.id,
+	homelabServers: groups.homelabServers.id,
+};
+export const networkIds = {
+	media: networks.media.id,
+	homelab: networks.homelab.id,
+};
+export const jellyfinResourceId = resources.jellyfin.id;
+export const policyIds = {
+	adminsAccess: policies.adminsAccess.id,
+	jellyfinAccess: policies.jellyfinAccess.id,
+	homelabWebAccess: policies.homelabWebAccess.id,
+};

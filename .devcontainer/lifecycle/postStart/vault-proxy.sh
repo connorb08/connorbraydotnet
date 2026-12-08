@@ -4,7 +4,7 @@ set -euo pipefail
 
 umask 077
 
-workspace="${WORKSPACE_PATH:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)}"
+workspace="${WORKSPACE_PATH:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)}"
 config="$workspace/.devcontainer/proxy-config.hcl"
 runtime_dir="${XDG_RUNTIME_DIR:-$HOME/.local/state}/vault-proxy"
 
@@ -79,6 +79,7 @@ if ! tmux new-session -d -s vault-proxy -c "$runtime_dir" \
   -e "VAULT_SKIP_VERIFY=false" \
   -e "VAULT_PROXY_BIN=$vault_bin" \
   -e "VAULT_PROXY_CONFIG=$config" \
+  -- /bin/sh -c \
   'proxy_pid=
    stopping=false
    stop_proxy() {
