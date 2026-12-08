@@ -17,9 +17,13 @@ WORKSPACE_ID="${DEVSY_WORKSPACE_ID:-devenv}"
 WORKSPACE_FOLDER="${DEVSY_WORKSPACE_FOLDER:-/workspace/${WORKSPACE_NAME}}"
 PROVIDER="${DEVSY_PROVIDER:-orbstack}"
 SSH_HOST_ALIAS="${DEVSY_SSH_HOST_ALIAS:-$WORKSPACE_ID}"
-SSH_TUNNEL="${DEVSY_SSH_TUNNEL:-true}"
+SSH_TUNNEL="${DEVSY_SSH_TUNNEL:-false}"
 SSH_GPG_FORWARDING="${DEVSY_SSH_GPG_FORWARDING:-true}"
+DETACH="${DEVSY_DETACH:-true}"
 DEFAULT_IDE="${DEVSY_IDE:-}"
+DOTFILES="${DEVSY_DOTFILES:-${HOME}/.dotfiles}"
+DOTFILES_TARGET_PATH="${DEVSY_DOTFILES_TARGET_PATH:-/home/dev/.dotfiles}"
+DOTFILES_SCRIPT="${DEVSY_DOTFILES_SCRIPT:-install.sh}"
 
 die() {
   printf 'Error: %s\n' "$*" >&2
@@ -49,6 +53,10 @@ has_flag() {
     esac
   done
   return 1
+}
+
+workspace_exists() {
+  devsy workspace status "$WORKSPACE_ID" --container-status=false >/dev/null 2>&1
 }
 
 show_help() {
@@ -87,6 +95,9 @@ Environment variables (defaults):
   DEVSY_WORKSPACE_FOLDER  Container workspace path  (${WORKSPACE_FOLDER})
   DEVSY_SSH_TUNNEL        Use local TCP SSH tunnel  (${SSH_TUNNEL})
   DEVSY_SSH_GPG_FORWARDING Forward host gpg-agent   (${SSH_GPG_FORWARDING})
+  DEVSY_DOTFILES          Dotfiles path or Git URL  (${DOTFILES:-<none>})
+  DEVSY_DOTFILES_TARGET_PATH Container dotfiles path (${DOTFILES_TARGET_PATH})
+  DEVSY_DOTFILES_SCRIPT   Dotfiles install script   (${DOTFILES_SCRIPT})
 
 Examples:
   ./devsy.sh                      # Start workspace and run lifecycle hooks
@@ -121,7 +132,7 @@ workspace_up() {
     args+=(--provider "$PROVIDER")
   fi
 
-  if [[ -n "$SSH_HOST_ALIAS" ]] && ! has_flag --ssh-host-alias "$@"; then
+  if [[ -n "$SSH_HOST_ALIAS" ]] && ! has_flag --ssh-host-alias "$@" && ! workspace_exists; then
     args+=(--ssh-host-alias "$SSH_HOST_ALIAS")
   fi
 
@@ -137,8 +148,31 @@ workspace_up() {
     args+=(--ssh-gpg-forwarding)
   fi
 
+  if [[ -n "$DOTFILES" ]] && ! has_flag --dotfiles "$@"; then
+    local dotfiles_url="$DOTFILES"
+    if [[ -d "$dotfiles_url/.git" ]] && command -v git >/dev/null 2>&1; then
+      dotfiles_url="$(git -C "$dotfiles_url" remote get-url origin 2>/dev/null || true)"
+    fi
+    # Devsy runs `git clone` inside the container and prepends https:// if no scheme is present.
+    if [[ "$dotfiles_url" =~ ^git@([^:]+):(.+)$ ]]; then
+      dotfiles_url="ssh://git@${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
+    fi
+    if [[ "$dotfiles_url" == *"://"* ]]; then
+      args+=(--dotfiles "$dotfiles_url")
+      if [[ -n "$DOTFILES_TARGET_PATH" ]] && ! has_flag --dotfiles-target-path "$@"; then
+        args+=(--dotfiles-target-path "$DOTFILES_TARGET_PATH")
+      fi
+      if [[ -n "$DOTFILES_SCRIPT" ]] && ! has_flag --dotfiles-script "$@"; then
+        args+=(--dotfiles-script "$DOTFILES_SCRIPT")
+      fi
+    fi
+  fi
+
   local is_detached=false
   if has_flag --detach "$@" || has_flag -d "$@"; then
+    is_detached=true
+  elif [[ "$mode" == "up" ]] && is_truthy "$DETACH" && ! has_flag --interactive-post-start "$@"; then
+    args+=(--detach)
     is_detached=true
   fi
 

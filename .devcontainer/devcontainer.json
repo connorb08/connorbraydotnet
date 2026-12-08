@@ -20,19 +20,7 @@
 		"type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock",
 		"type=volume,source=devenv-home,target=/home/dev",
 		"type=volume,source=devenv-cache,target=/home/dev/.cache",
-		"type=bind,source=${localEnv:HOME}/.kube,target=/home/dev/.kube",
-		"type=bind,source=${localEnv:HOME}/.aws,target=/home/dev/.aws",
-		"type=bind,source=${localEnv:HOME}/.config/gh,target=/home/dev/.config/gh",
-		"type=bind,source=${localEnv:HOME}/.claude,target=/home/dev/.claude",
-		"type=bind,source=${localEnv:HOME}/.gemini,target=/home/dev/.gemini",
-		"type=bind,source=${localEnv:HOME}/.agents,target=/home/dev/.agents",
-		"type=bind,source=${localEnv:HOME}/.config/fnox,target=/home/dev/.config/fnox",
-		"type=bind,source=${localEnv:HOME}/.config/gopass,target=/home/dev/.config/gopass",
-		"type=bind,source=${localEnv:HOME}/.local/share/gopass,target=/home/dev/.local/share/gopass",
-		"type=bind,source=${localEnv:HOME}/.config/git,target=/home/dev/.config/git",
-		"type=bind,source=${localEnv:HOME}/.gitconfig,target=/etc/devenv/host.gitconfig,readonly",
-		"type=bind,source=${localEnv:HOME}/.gnupg/pubring.kbx,target=/home/dev/.gnupg/pubring.kbx,readonly",
-		"type=bind,source=${localEnv:HOME}/.gnupg/trustdb.gpg,target=/home/dev/.gnupg/trustdb.gpg,readonly"
+		"type=volume,source=devenv-mise-installs,target=/home/dev/.local/share/mise/installs"
 	],
 	"containerEnv": {
 		"DOCKER_HOST": "unix:///var/run/docker.sock",
@@ -81,6 +69,7 @@
 						"onAutoForward": "silent"
 					}
 				},
+				"terminal.integrated.defaultProfile.linux": "fish",
 				"terminal.integrated.presentation.reveal": "never",
 				"terminal.integrated.focusAfterLaunch": "never",
 				"workbench.view.showQuietly": {

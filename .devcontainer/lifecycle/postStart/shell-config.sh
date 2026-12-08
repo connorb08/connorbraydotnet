@@ -13,11 +13,24 @@ if [[ -n "$shell_path" && -x "$shell_path" ]]; then
     printf '%s\n' "$shell_path" | sudo tee -a /etc/shells >/dev/null
   fi
 
+  # Non-POSIX shells (fish, nu) break VS Code Remote-SSH and SSH automation
+  # when set as the /etc/passwd login shell. Keep /etc/passwd on a POSIX shell
+  # (/bin/bash) and configure tmux / IDE terminals to use the desired shell.
   user="$(id -un)"
   current_shell="$(getent passwd "$user" | cut -d: -f7)"
-  if [[ "$current_shell" != "$shell_path" ]]; then
-    sudo usermod --shell "$shell_path" "$user"
-  fi
+  case "$(basename "$shell_path")" in
+    fish|nu)
+      posix_shell="$(command -v bash 2>/dev/null || echo /bin/sh)"
+      if [[ "$current_shell" != "$posix_shell" ]]; then
+        sudo usermod --shell "$posix_shell" "$user"
+      fi
+      ;;
+    *)
+      if [[ "$current_shell" != "$shell_path" ]]; then
+        sudo usermod --shell "$shell_path" "$user"
+      fi
+      ;;
+  esac
 
   if command -v tmux >/dev/null 2>&1 && tmux list-sessions >/dev/null 2>&1; then
     tmux set-option -g default-shell "$shell_path"
