@@ -47,9 +47,24 @@ test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret t
 					"cloudflare:index/getAccountApiTokenPermissionGroupsList:getAccountApiTokenPermissionGroupsList"
 				) {
 					const name = String(args.inputs.name);
+					const ids: Record<string, string> = {
+						"DNS Write": "dns-write",
+						"Zone Read": "zone-read",
+						"Email Sending Write": "email-sending-write",
+					};
 					return {
 						...args.inputs,
-						results: [{ id: name === "DNS Write" ? "dns-write" : "zone-read", name }],
+						results: [
+							{
+								id: ids[name],
+								name,
+								scopes: [
+									name === "Email Sending Write"
+										? "com.cloudflare.api.account"
+										: "com.cloudflare.api.account.zone",
+								],
+							},
+						],
 					};
 				}
 				throw new Error(`Unexpected provider lookup: ${args.token}`);
@@ -63,6 +78,8 @@ test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret t
 		"Cloudflare:oracleStack": "organization/Oracle/dev",
 	});
 	let tokenIsSecret = false;
+	let smtpTokenIsSecret = false;
+	let senderDomain = "";
 	const protectedBuckets: string[] = [];
 	await runtime.runInPulumiStack(async () => {
 		runtime.registerStackTransformation((args) => {
@@ -73,6 +90,8 @@ test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret t
 		});
 		const dns = await import("../cloud/cloudflare/index");
 		tokenIsSecret = await isSecret(dns.certManagerToken);
+		smtpTokenIsSecret = await isSecret(dns.emailSmtpToken);
+		senderDomain = dns.emailSenderDomain;
 		return {
 			hostname: output(dns.authentikHostname),
 			recordId: dns.authentikRecordId,
@@ -83,6 +102,8 @@ test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret t
 	});
 	await runtime.disconnect();
 	expect(tokenIsSecret).toBe(true);
+	expect(smtpTokenIsSecret).toBe(true);
+	expect(senderDomain).toBe("mail.bray.sh");
 	expect(buckets).toEqual([
 		{ accountId: "test-account", name: "gallery" },
 		{ accountId: "test-account", name: "gallery-preview" },
@@ -172,6 +193,19 @@ test("resolves DNS from Cloudflare and Oracle and exports a zone-scoped secret t
 					resources: JSON.stringify({
 						"com.cloudflare.api.account.zone.test-zone": "*",
 						"com.cloudflare.api.account.zone.bray-zone": "*",
+					}),
+				},
+			],
+		},
+		{
+			name: "authentik-smtp-bray-zone",
+			accountId: "test-account",
+			policies: [
+				{
+					effect: "allow",
+					permissionGroups: [{ id: "email-sending-write" }],
+					resources: JSON.stringify({
+						"com.cloudflare.api.account.test-account": "*",
 					}),
 				},
 			],

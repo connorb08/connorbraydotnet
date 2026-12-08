@@ -4,8 +4,8 @@ import { User } from "@pulumi/authentik";
 import { ComponentResource } from "@pulumi/pulumi";
 import { asFunction } from "awilix";
 
-/** The people in `resources/users.ts`, grouped under one component. */
-export const users = asFunction(({ root: parent, provider }: Cradle) => {
+/** The accounts in `resources/users.ts`, grouped under one component. */
+export const users = asFunction(({ root: parent, provider }: Cradle): User[] => {
 	const root = new ComponentResource(
 		"connor-bray:infrastructure:cluster:apps:authentik:Users",
 		"users",

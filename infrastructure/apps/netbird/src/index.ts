@@ -1,6 +1,7 @@
 import type * as Authentik from "inf-apps-auth";
 import type * as Cluster from "inf-cluster";
 import { createInternalDns } from "./dns";
+import { createIdentitySync } from "./identity";
 import { createNetworksAndAccess } from "./networks";
 import { createCustomDomains } from "./proxy";
 import { IdentityProvider, Provider } from "@pulumi/netbird";
@@ -32,13 +33,14 @@ const identityProvider = new IdentityProvider(
 	{ provider },
 );
 
+const identitySync = createIdentitySync(provider);
 const { internalZone } = createInternalDns(provider, internalDomain);
 const { brayCustomDomain } = createCustomDomains(
 	provider,
 	brayDomainName,
 	netbirdProxyDomain,
 );
-const { groups, networks, resources, policies } = createNetworksAndAccess(
+const { groups, syncedGroups, networks, resources, policies } = createNetworksAndAccess(
 	provider,
 	internalDomain,
 );
@@ -54,12 +56,16 @@ export const customProxyDomain = brayCustomDomain.domain;
 export const customProxyDomainValidated = brayCustomDomain.validated;
 export const groupIds = {
 	admins: groups.admins.id,
-	mediaUsers: groups.mediaUsers.id,
 	homelabUsers: groups.homelabUsers.id,
 	homelabRouters: groups.homelabRouters.id,
 	mediaServers: groups.mediaServers.id,
 	homelabServers: groups.homelabServers.id,
 };
+/** Groups NetBird syncs from Authentik on sign-in; unset until the first member signs in. */
+export const syncedGroupIds = {
+	jellyfinUsers: syncedGroups.jellyfinUsers,
+};
+export const jwtGroupsClaimName = identitySync.jwtGroupsClaimName;
 export const networkIds = {
 	media: networks.media.id,
 	homelab: networks.homelab.id,

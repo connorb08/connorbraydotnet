@@ -74,9 +74,13 @@ export class ClusterApps extends ComponentResource {
 		this.vault = new VaultApp(this.tailscale.chart, this.storage, { parent: this });
 		this.apps.push(this.vault.name);
 		this.gateway = new ClusterGateway(this.certificates, { parent: this });
-		this.netbirdProxy = new NetbirdProxy(this.netbird, this.storage, this.gateway, {
-			parent: this,
-		});
+		this.netbirdProxy = new NetbirdProxy(
+			this.netbird,
+			this.netbirdIngress,
+			this.storage,
+			this.gateway,
+			{ parent: this },
+		);
 		this.authentik = new AuthentikApp(
 			this.postgresql.database("authentik"),
 			this.gateway,

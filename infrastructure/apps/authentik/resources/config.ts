@@ -4,6 +4,7 @@ import type { Input } from "@pulumi/pulumi";
 /** What a person can do in an app. `admin` includes `user`. */
 export type Role = "user" | "admin";
 
+/** An account this stack creates and owns. */
 export interface UserDefinition<App extends AppDefinition = AppDefinition> {
 	username: string;
 	/** Previous Pulumi resource names for this user so renames update in place. */

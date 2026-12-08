@@ -135,6 +135,38 @@ const accountToken = new AccountToken(
 );
 
 /**
+ * Authentik's outgoing mail (password resets, sign-up confirmations) goes through Cloudflare
+ * Email Service over SMTP, from a sending domain onboarded in the dashboard.
+ */
+export const emailSenderDomain = `mail.${brayDomainName}`;
+const emailSendingGroupName = "Email Sending Write";
+const emailSending = (
+	await getAccountApiTokenPermissionGroupsList({
+		accountId: zone.account.id,
+		name: emailSendingGroupName,
+	})
+)?.results.find((group) => group.name === emailSendingGroupName);
+if (!emailSending) {
+	throw new Error(`Cloudflare: no "${emailSendingGroupName}" permission group.`);
+}
+// SMTP takes the literal username `api_token` and this token as the password.
+const smtpToken = new AccountToken("authentik-smtp-token", {
+	name: `authentik-smtp-${brayZone.id}`,
+	accountId: zone.account.id,
+	policies: [
+		{
+			effect: "allow",
+			permissionGroups: [{ id: emailSending.id }],
+			resources: JSON.stringify(
+				emailSending.scopes.includes(zoneScope)
+					? { [`com.cloudflare.api.account.zone.${brayZone.id}`]: "*" }
+					: { [`com.cloudflare.api.account.${zone.account.id}`]: "*" },
+			),
+		},
+	],
+});
+
+/**
  * The gallery worker's photo storage (`services/gallery/wrangler.json`): `gallery` in
  * production, `gallery-preview` for `wrangler dev --remote`. Protected, since deleting a
  * bucket would take every photo with it.
@@ -148,3 +180,4 @@ export const galleryBucketNames = galleryBuckets.map((bucket) => bucket.name);
 export const brayRecordIds = brayRecords.map((record) => record.id);
 export const netbirdProxyRecordIds = netbirdProxyRecords.map((record) => record.id);
 export const certManagerToken = secret(accountToken.value);
+export const emailSmtpToken = secret(smtpToken.value);

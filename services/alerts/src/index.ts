@@ -29,6 +29,14 @@ const MAX_SUBJECT = 200;
 /** Generous for a stack trace and fields; keeps a runaway payload out of the inbox. */
 const MAX_BODY = 50_000;
 
+/** Email-to-SMS gateways that aren't sent to; texts for every alert are too noisy. */
+const DISABLED_RECIPIENT_DOMAINS = new Set(["vtext.com"]);
+
+function isDisabledRecipient(recipient: string): boolean {
+	const domain = recipient.split("@").at(-1)?.toLowerCase();
+	return domain !== undefined && DISABLED_RECIPIENT_DOMAINS.has(domain);
+}
+
 function clip(text: string, max: number): string {
 	return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
@@ -64,7 +72,7 @@ export default class Entrypoint extends WorkerEntrypoint<Env> {
 		try {
 			const recipients = this.env.EMAIL_RECIPIENTS.split(",")
 				.map((recipient) => recipient.trim())
-				.filter(Boolean);
+				.filter((recipient) => recipient && !isDisabledRecipient(recipient));
 			if (recipients.length === 0) {
 				return { ok: false, error: "No alert recipients configured." };
 			}

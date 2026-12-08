@@ -1,3 +1,4 @@
+import type * as Cloudflare from "inf-cloudflare";
 import type * as Cluster from "inf-cluster";
 import { Config, type Input, type Output } from "@pulumi/pulumi";
 import { asFunction } from "awilix";
@@ -17,6 +18,15 @@ export interface StackConfig {
 	portainerUrl: Output<string>;
 	portainerClientId: Input<string>;
 	portainerClientSecret: Input<string>;
+	/** Cloudflare Email Service, for password resets and sign-up mail. */
+	email: EmailConfig;
+}
+
+export interface EmailConfig {
+	/** The onboarded sending domain; mail goes out from `identity@<domain>`. */
+	senderDomain: Output<string>;
+	/** The SMTP password: a Cloudflare token allowed to send email. */
+	smtpToken: Output<string>;
 }
 
 export const config = asFunction((): StackConfig => {
@@ -24,6 +34,7 @@ export const config = asFunction((): StackConfig => {
 	const apiKey = requireCredential(cfg, "authentikApiKey", "Authentik");
 	const cluster = StackRef<typeof Cluster>("cluster");
 	const apiEndpoint = cluster.requireOutput("authentikUrl");
+	const cloudflare = StackRef<typeof Cloudflare>("cloudflare");
 
 	return {
 		apiKey,
@@ -37,6 +48,10 @@ export const config = asFunction((): StackConfig => {
 		portainerUrl: cluster.requireOutput("portainerUrl"),
 		portainerClientId: cluster.requireOutput("portainerOidcClientId"),
 		portainerClientSecret: cluster.requireOutput("portainerOidcClientSecret"),
+		email: {
+			senderDomain: cloudflare.requireOutput("emailSenderDomain"),
+			smtpToken: cloudflare.requireOutput("emailSmtpToken"),
+		},
 	};
 }).singleton();
 

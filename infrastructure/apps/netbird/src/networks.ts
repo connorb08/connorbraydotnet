@@ -1,6 +1,11 @@
 import type { Provider } from "@pulumi/netbird";
 import type { Output } from "@pulumi/pulumi";
+import { syncedGroupId } from "./identity";
 import { Group, Network, NetworkResource, Policy } from "@pulumi/netbird";
+import { all } from "@pulumi/pulumi";
+
+/** The Authentik group (and NetBird synced group) whose members can use Jellyfin. */
+export const jellyfinUsersGroup = "Jellyfin Users";
 
 /**
  * Zero-trust groups, networks, and access policies for wiring internal services.
@@ -12,8 +17,10 @@ import { Group, Network, NetworkResource, Policy } from "@pulumi/netbird";
  * 1. Put the Jellyfin peer in `Media Servers` (or set `jellyfinResource.address`
  *    to its LAN IP/CIDR, enable it, and attach a `NetworkRouter` using the
  *    `Homelab Routers` group).
- * 2. Put allowed users/devices (e.g., Connor, Ryan) in `Media Users`.
- * 3. `Jellyfin Access` allows `Admins` and `Media Users` to reach TCP 8096/8920
+ * 2. Add people to `Jellyfin Users` in Authentik (or, for accounts the stack owns, give
+ *    them `jellyfin` in `apps/authentik/resources/users.ts`). NetBird syncs that group on
+ *    their next sign-in.
+ * 3. `Jellyfin Access` allows `Admins` and `Jellyfin Users` to reach TCP 8096/8920
  *    on `Media Servers` — and nothing else on your network.
  */
 export function createNetworksAndAccess(
@@ -24,7 +31,7 @@ export function createNetworksAndAccess(
 
 	// Client / user groups (who is connecting)
 	const admins = new Group("admins", { name: "Admins" }, opts);
-	const mediaUsers = new Group("media-users", { name: "Media Users" }, opts);
+	const jellyfinUsers = syncedGroupId(provider, jellyfinUsersGroup);
 	const homelabUsers = new Group("homelab-users", { name: "Homelab Users" }, opts);
 
 	// Server / infrastructure groups (what they connect to)
@@ -94,7 +101,7 @@ export function createNetworksAndAccess(
 		{
 			name: "Jellyfin Access",
 			description:
-				"Allow Admins and Media Users to reach Jellyfin on ports 8096 and 8920",
+				"Allow Admins and Jellyfin Users to reach Jellyfin on ports 8096 and 8920",
 			enabled: true,
 			rules: [
 				{
@@ -105,7 +112,10 @@ export function createNetworksAndAccess(
 					bidirectional: false,
 					protocol: "tcp",
 					ports: ["8096", "8920"],
-					sources: [admins.id, mediaUsers.id],
+					// Admins only until sign-in sync has created `Jellyfin Users`.
+					sources: all([admins.id, jellyfinUsers]).apply(([admin, jellyfin]) =>
+						jellyfin ? [admin, jellyfin] : [admin],
+					),
 					destinations: [mediaServers.id],
 				},
 			],
@@ -139,12 +149,12 @@ export function createNetworksAndAccess(
 	return {
 		groups: {
 			admins,
-			mediaUsers,
 			homelabUsers,
 			homelabRouters,
 			mediaServers,
 			homelabServers,
 		},
+		syncedGroups: { jellyfinUsers },
 		networks: {
 			media: mediaNetwork,
 			homelab: homelabNetwork,

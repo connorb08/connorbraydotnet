@@ -6,6 +6,8 @@ import { ComponentResource } from "@pulumi/pulumi";
 
 export class NetbirdIngress extends ComponentResource {
 	public readonly ingress: networking.v1.Ingress;
+	/** The Tailscale operator that serves the ingress, for resources it must also serve. */
+	public readonly tailscaleOperator: Resource;
 
 	constructor(
 		netbird: NetbirdHost,
@@ -18,6 +20,7 @@ export class NetbirdIngress extends ComponentResource {
 			{},
 			options,
 		);
+		this.tailscaleOperator = tailscaleOperator;
 		const { annotations, tls } = tailscaleIngress({
 			hostname: netbird.hostname,
 			tags: ["tag:netbird"],

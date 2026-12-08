@@ -3,7 +3,7 @@ import type { Cradle } from "./container";
 import type { Application } from "@pulumi/authentik";
 import { users as definitions } from "../resources/users";
 import { positiveInteger } from "./ids";
-import { Group, PolicyBinding } from "@pulumi/authentik";
+import { getGroupsOutput, Group, PolicyBinding } from "@pulumi/authentik";
 import { all } from "@pulumi/pulumi";
 
 export interface AppAccess {
@@ -51,9 +51,11 @@ export function validateAssignments(apps: readonly AppDefinition[]): void {
 }
 
 /**
- * `<name> Users` (and `<name> Admins` when the app has admins) from the assignments in
- * `resources/users.ts`. A binding limits the application to its users group: with any
- * binding, Authentik only lets in the users the bindings match.
+ * `<name> Users` (and `<name> Admins` when the app has admins). The accounts in
+ * `resources/users.ts` are members exactly as assigned there; anyone else, such as people
+ * who joined by invitation, stays a member for as long as they're added in Authentik. A
+ * binding limits the application to its users group: with any binding, Authentik only lets
+ * in the users the bindings match.
  */
 export function createAccess(
 	app: AppDefinition,
@@ -87,16 +89,28 @@ function createGroup(
 	usernames: ReadonlySet<string>,
 	{ users, provider, root: parent }: Pick<Cradle, "users" | "provider" | "root">,
 ): Group {
+	// The provider replaces the whole member list on every update, so the list it's given
+	// keeps the group's current members that this stack doesn't own. A group not created yet
+	// has none.
+	const current = getGroupsOutput({ name }, { provider, parent }).groups.apply((groups) =>
+		groups.filter((group) => group.name === name).flatMap((group) => group.users ?? []),
+	);
 	return new Group(
 		resourceName,
 		{
 			name,
-			users: all(users.map((user) => all([user.username, user.userId]))).apply(
-				(entries) =>
-					entries
-						.filter(([username]) => usernames.has(username))
-						.map(([, id]) => positiveInteger(`${name}: Authentik user ID`)(id)),
-			),
+			users: all([
+				current,
+				all(users.map((user) => all([user.username, user.userId]))),
+			]).apply(([members, entries]) => {
+				const toId = positiveInteger(`${name}: Authentik user ID`);
+				const owned = new Set(entries.map(([, id]) => toId(id)));
+				const assignedUsers = entries
+					.filter(([username]) => usernames.has(username))
+					.map(([, id]) => toId(id));
+				const others = members.filter((id) => !owned.has(id));
+				return [...new Set([...assignedUsers, ...others])].toSorted((a, b) => a - b);
+			}),
 		},
 		{ provider, parent },
 	);

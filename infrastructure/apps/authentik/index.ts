@@ -1,6 +1,7 @@
 import { container } from "./src/container";
+import { interpolate } from "@pulumi/pulumi";
 
-const { apps, brand, users: people } = container.cradle;
+const { apps, brand, config, enrollment, users: people } = container.cradle;
 
 export const users = people.map((user) => ({
 	id: user.userId,
@@ -8,6 +9,9 @@ export const users = people.map((user) => ({
 }));
 
 export const brandDomain = brand.domain;
+
+/** Where an invitation link lands, with `?itoken=<invitation>` appended. */
+export const joinUrl = interpolate`${config.apiEndpoint}/if/flow/${enrollment.flow.slug}/`;
 
 const netbird = apps.oidc("netbird");
 export const netbirdApplication = netbird.application.slug;

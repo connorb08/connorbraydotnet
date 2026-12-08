@@ -16,6 +16,7 @@
 		"inf-shared": "workspace:*"
 	},
 	"devDependencies": {
+		"inf-cloudflare": "workspace:*",
 		"inf-cluster": "workspace:*"
 	},
 	"trustedDependencies": [

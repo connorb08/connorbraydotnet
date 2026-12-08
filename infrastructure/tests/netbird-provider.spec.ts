@@ -38,14 +38,16 @@ test("manages Authentik OIDC, int.bray.sh DNS zone, bray.sh custom domain, netwo
 			},
 			call: (args) => {
 				if (args.token === "netbird:index/getGroup:getGroup") {
-					expect(args.inputs.name).toBe("All");
-					return {
-						id: "group-all",
-						issued: "api",
-						name: "All",
-						peers: [],
-						resources: [],
+					const synced: Record<string, { id: string; issued: string }> = {
+						All: { id: "group-all", issued: "api" },
+						// Created by sign-in sync from Authentik's group of the same name.
+						"Jellyfin Users": { id: "group-jellyfin-users", issued: "jwt" },
 					};
+					const group = synced[String(args.inputs.name)];
+					if (!group) {
+						throw new Error(`Unexpected group lookup: ${args.inputs.name}`);
+					}
+					return { ...group, name: args.inputs.name, peers: [], resources: [] };
 				}
 				return args.inputs;
 			},
@@ -110,12 +112,20 @@ test("manages Authentik OIDC, int.bray.sh DNS zone, bray.sh custom domain, netwo
 		targetCluster: "pxy.bray.sh",
 	});
 
+	const accountSettings = resources.find(
+		(resource) => resource.type === "netbird:index/accountSettings:AccountSettings",
+	);
+	expect(accountSettings?.inputs).toMatchObject({
+		jwtGroupsEnabled: true,
+		jwtGroupsClaimName: "groups",
+		groupsPropagationEnabled: true,
+	});
+
 	const groupNames = resources
 		.filter((resource) => resource.type === "netbird:index/group:Group")
 		.map((resource) => resource.inputs.name);
 	expect(groupNames).toEqual([
 		"Admins",
-		"Media Users",
 		"Homelab Users",
 		"Homelab Routers",
 		"Media Servers",
@@ -152,7 +162,7 @@ test("manages Authentik OIDC, int.bray.sh DNS zone, bray.sh custom domain, netwo
 				bidirectional: false,
 				protocol: "tcp",
 				ports: ["8096", "8920"],
-				sources: ["admins", "media-users"],
+				sources: ["admins", "group-jellyfin-users"],
 				destinations: ["media-servers"],
 			}),
 		],

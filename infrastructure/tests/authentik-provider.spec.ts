@@ -5,6 +5,18 @@ import { beforeAll, expect, test } from "bun:test";
 
 const resources: MockResourceArgs[] = [];
 const registrations: ResourceTransformationArgs[] = [];
+const find = (type: string, name: string) =>
+	resources.find((resource) => resource.type === type && resource.name === name);
+/** Stage UUIDs bound to `flow`, in flow order. */
+const flowStages = (flow: string) =>
+	resources
+		.filter(
+			(resource) =>
+				resource.type === "authentik:index/flowStageBinding:FlowStageBinding" &&
+				resource.inputs.target === `${flow}-uuid`,
+		)
+		.toSorted((a, b) => Number(a.inputs.order) - Number(b.inputs.order))
+		.map((resource) => [resource.inputs.order, resource.inputs.stage]);
 
 beforeAll(async () => {
 	await runtime.setMocks(
@@ -22,10 +34,13 @@ beforeAll(async () => {
 						portainerUrl: "https://portainer.example-tailnet.ts.net",
 						portainerOidcClientId: "portainer",
 						portainerOidcClientSecret: "test-portainer-secret",
+						emailSenderDomain: "mail.example.com",
+						emailSmtpToken: "test-smtp-token",
 					};
 					state.secretOutputNames = [
 						"vikunjaOidcClientSecret",
 						"portainerOidcClientSecret",
+						"emailSmtpToken",
 					];
 				}
 				if (args.type === "authentik:index/application:Application") {
@@ -39,7 +54,7 @@ beforeAll(async () => {
 					state.groupId = `${args.name}-group`;
 				}
 				if (args.type === "authentik:index/user:User") {
-					state.userId = { connor: "7", ryan: "8" }[args.name] ?? "9";
+					state.userId = { connor: "7", "ronald.mcdonald": "10" }[args.name] ?? "9";
 				}
 				if (args.type === "random:index/randomBytes:RandomBytes") {
 					state.base64 = "test-netbird-secret";
@@ -69,6 +84,22 @@ beforeAll(async () => {
 					"authentik:index/getPropertyMappingProviderScope:getPropertyMappingProviderScope"
 				) {
 					return { ...args.inputs, id: args.inputs.managed };
+				}
+				if (args.token === "authentik:index/getGroups:getGroups") {
+					// Live members: 8 joined by invitation and was added in Authentik; 10 is
+					// owned by the stack but not assigned Vault admin, so it comes out.
+					const members: Record<string, number[]> = {
+						"NetBird Users": [8, 7],
+						"Vikunja Users": [7, 8],
+						"Jellyfin Users": [8],
+						"Vault Admins": [7, 10],
+					};
+					const users = members[String(args.inputs.name)];
+					return {
+						...args.inputs,
+						id: "groups",
+						groups: users ? [{ name: args.inputs.name, users }] : [],
+					};
 				}
 				if (
 					args.token === "authentik:index/getStage:getStage" ||
@@ -189,10 +220,14 @@ test("Vault uses a confidential OIDC application with UI and CLI callbacks, limi
 			resource.type === "authentik:index/group:Group" &&
 			resource.name.startsWith("vault-"),
 	);
-	expect(groups.map((group) => group.inputs)).toEqual([
-		{ name: "Vault Users", users: [7] },
-		{ name: "Vault Admins", users: [7] },
-	]);
+	// Group creation waits on user IDs, so registration order isn't fixed.
+	expect(groups.map((group) => group.inputs)).toHaveLength(2);
+	expect(groups.map((group) => group.inputs)).toEqual(
+		expect.arrayContaining([
+			{ name: "Vault Users", users: [7, 10] },
+			{ name: "Vault Admins", users: [7] },
+		]),
+	);
 	expect(
 		resources.find(
 			(resource) =>
@@ -240,7 +275,9 @@ test("the brand signs in through a titled copy of the default authentication flo
 				resource.type === "authentik:index/flowStageBinding:FlowStageBinding" &&
 				resource.name.startsWith("sign-in-"),
 		)
-		.map((resource) => [resource.inputs.order, resource.inputs.stage]);
+		.map((resource) => [resource.inputs.order, resource.inputs.stage])
+		// Bindings register as their stages resolve, not in flow order.
+		.toSorted(([a], [b]) => Number(a) - Number(b));
 	expect(
 		resources
 			.filter(
@@ -250,8 +287,27 @@ test("the brand signs in through a titled copy of the default authentication flo
 			)
 			.every((resource) => resource.inputs.target === "sign-in-uuid"),
 	).toBe(true);
+	expect(
+		find(
+			"authentik:index/stageIdentification:StageIdentification",
+			"sign-in-identification",
+		)?.inputs,
+	).toMatchObject({
+		userFields: ["username", "email"],
+		caseInsensitiveMatching: true,
+		pretendUserExists: true,
+		webauthnStage: "sign-in-passkey",
+		recoveryFlow: "reset-password-uuid",
+	});
+	// Identification needs a validate stage for passkeys, not the setup stage.
+	expect(
+		find(
+			"authentik:index/stageAuthenticatorValidate:StageAuthenticatorValidate",
+			"sign-in-passkey",
+		)?.inputs,
+	).toMatchObject({ deviceClasses: ["webauthn"], webauthnUserVerification: "required" });
 	expect(bindings).toEqual([
-		[10, "default-authentication-identification-id"],
+		[10, "sign-in-identification"],
 		[20, "default-authentication-password-id"],
 		[30, "default-authentication-mfa-validation-id"],
 		[100, "default-authentication-login-id"],
@@ -267,6 +323,148 @@ test("the brand signs in through a titled copy of the default authentication flo
 		["sign-in-password", true],
 		["sign-in-mfa", true],
 	]);
+});
+
+test("the brand resets passwords by email through Cloudflare, checking a second factor first", () => {
+	expect(
+		resources.find((resource) => resource.type === "authentik:index/brand:Brand")?.inputs
+			.flowRecovery,
+	).toBe("reset-password-uuid");
+	expect(find("authentik:index/flow:Flow", "reset-password")?.inputs).toMatchObject({
+		designation: "recovery",
+		authentication: "require_unauthenticated",
+	});
+	expect(flowStages("reset-password")).toEqual([
+		[10, "reset-password-identification"],
+		[20, "reset-password-email"],
+		[30, "default-authentication-mfa-validation-id"],
+		[40, "reset-password-prompt"],
+		[50, "reset-password-write"],
+		[100, "default-authentication-login-id"],
+	]);
+	expect(
+		find(
+			"authentik:index/stageIdentification:StageIdentification",
+			"reset-password-identification",
+		)?.inputs,
+	).toMatchObject({ pretendUserExists: true, showMatchedUser: false });
+	expect(
+		find("authentik:index/stageEmail:StageEmail", "reset-password-email")?.inputs,
+	).toMatchObject({
+		useGlobalSettings: false,
+		host: "smtp.mx.cloudflare.net",
+		port: 465,
+		useSsl: true,
+		useTls: false,
+		username: "api_token",
+		// Pulumi's mock wraps a secret in a signed object, so the token stayed secret.
+		password: expect.objectContaining({ value: "test-smtp-token" }),
+		fromAddress: "identity@mail.example.com",
+		template: "email/password_reset.html",
+		tokenExpiry: "minutes=30",
+	});
+	expect(
+		find("authentik:index/stagePrompt:StagePrompt", "reset-password-prompt")?.inputs,
+	).toEqual({
+		name: "reset-password-prompt",
+		fields: ["new-password", "new-password-repeat"],
+		validationPolicies: ["password-strength"],
+	});
+	expect(
+		find("authentik:index/stageUserWrite:StageUserWrite", "reset-password-write")?.inputs,
+	).toMatchObject({
+		userCreationMode: "never_create",
+	});
+	expect(
+		find("authentik:index/policyPassword:PolicyPassword", "password-strength")?.inputs,
+	).toMatchObject({
+		passwordField: "password",
+		lengthMin: 12,
+		checkHaveIBeenPwned: true,
+		checkZxcvbn: true,
+	});
+});
+
+test("new accounts need an invitation, which sets the username, and a second factor", () => {
+	expect(find("authentik:index/flow:Flow", "join")?.inputs).toMatchObject({
+		slug: "join",
+		designation: "enrollment",
+		authentication: "require_unauthenticated",
+	});
+	expect(flowStages("join")).toEqual([
+		[0, "join-invitation"],
+		[10, "join-details"],
+		[20, "join-write"],
+		[30, "join-second-factor"],
+		[100, "default-authentication-login-id"],
+	]);
+	expect(
+		find("authentik:index/stageInvitation:StageInvitation", "join-invitation")?.inputs,
+	).toMatchObject({
+		continueFlowWithoutInvitation: false,
+	});
+	expect(find("authentik:index/stagePrompt:StagePrompt", "join-details")?.inputs).toEqual(
+		{
+			name: "join-details",
+			fields: [
+				"join-username",
+				"join-name",
+				"join-email",
+				"new-password",
+				"new-password-repeat",
+			],
+			validationPolicies: ["join-invitation-has-username", "password-strength"],
+		},
+	);
+	expect(
+		find("authentik:index/stagePromptField:StagePromptField", "join-username")?.inputs,
+	).toMatchObject({
+		fieldKey: "username",
+		type: "text_read_only",
+	});
+	expect(
+		find("authentik:index/stageUserWrite:StageUserWrite", "join-write")?.inputs,
+	).toMatchObject({
+		userCreationMode: "always_create",
+		userType: "internal",
+		createUsersAsInactive: false,
+	});
+	expect(
+		find(
+			"authentik:index/stageAuthenticatorValidate:StageAuthenticatorValidate",
+			"join-second-factor",
+		)?.inputs,
+	).toMatchObject({
+		notConfiguredAction: "configure",
+		configurationStages: ["passkey", "authenticator-app"],
+	});
+});
+
+test("people can add passkeys, authenticator apps and backup codes from their settings", () => {
+	const setups = [
+		["add-passkey", "authenticator_webauthn", "passkey"],
+		["add-authenticator-app", "authenticator_totp", "authenticator-app"],
+		["add-backup-codes", "authenticator_static", "backup-codes"],
+	] as const;
+	const types = {
+		authenticator_webauthn:
+			"authentik:index/stageAuthenticatorWebauthn:StageAuthenticatorWebauthn",
+		authenticator_totp: "authentik:index/stageAuthenticatorTotp:StageAuthenticatorTotp",
+		authenticator_static:
+			"authentik:index/stageAuthenticatorStatic:StageAuthenticatorStatic",
+	};
+	for (const [flow, kind, stage] of setups) {
+		expect(find("authentik:index/flow:Flow", flow)?.inputs).toMatchObject({
+			designation: "stage_configuration",
+			authentication: "require_authenticated",
+		});
+		expect(flowStages(flow)).toEqual([[0, stage]]);
+		expect(find(types[kind], stage)?.inputs.configureFlow).toBe(`${flow}-uuid`);
+	}
+	expect(find(types.authenticator_webauthn, "passkey")?.inputs).toMatchObject({
+		residentKeyRequirement: "required",
+		userVerification: "required",
+	});
 });
 
 test("OIDC providers use authorization and logout flows without the %(app)s placeholder", () => {
@@ -408,8 +606,6 @@ test("Portainer registers the exact Authentik OIDC callback and restricts access
 });
 
 test("Jellyfin signs in over LDAP through a tailnet outpost, limited to the Jellyfin Users group", () => {
-	const find = (type: string, name: string) =>
-		resources.find((resource) => resource.type === type && resource.name === name);
 	expect(
 		find("authentik:index/providerLdap:ProviderLdap", "jellyfin")?.inputs,
 	).toMatchObject({
@@ -443,7 +639,7 @@ test("Jellyfin signs in over LDAP through a tailnet outpost, limited to the Jell
 		metaIcon: "https://connorbray.net/cdn/icons/apps/jellyfin.svg",
 	});
 	expect(find("authentik:index/group:Group", "jellyfin-users")?.inputs.users).toEqual([
-		7, 8,
+		7, 8, 10,
 	]);
 	expect(find("authentik:index/group:Group", "jellyfin-admins")?.inputs.users).toEqual([
 		7,
@@ -486,19 +682,19 @@ test("Jellyfin signs in over LDAP through a tailnet outpost, limited to the Jell
 	});
 });
 
-test("every app is limited to the people resources/users.ts assigns it to", () => {
+test("app groups hold the accounts resources/users.ts assigns, and keep members added in Authentik", () => {
 	const groups = Object.fromEntries(
 		resources
 			.filter((resource) => resource.type === "authentik:index/group:Group")
 			.map((resource) => [resource.inputs.name, resource.inputs.users]),
 	);
 	expect(groups).toEqual({
-		"NetBird Users": [7, 8],
-		"Vault Users": [7],
+		"NetBird Users": [7, 8, 10],
+		"Vault Users": [7, 10],
 		"Vault Admins": [7],
-		"Vikunja Users": [7, 8],
-		"Portainer Users": [7],
-		"Jellyfin Users": [7, 8],
+		"Vikunja Users": [7, 8, 10],
+		"Portainer Users": [7, 10],
+		"Jellyfin Users": [7, 8, 10],
 		"Jellyfin Admins": [7],
 	});
 	const bindings = resources

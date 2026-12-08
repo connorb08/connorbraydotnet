@@ -1,31 +1,29 @@
 import type { Cradle } from "./container";
-import type { Output } from "@pulumi/pulumi";
+import type { BuiltFlow } from "./flow";
+import { createFlow } from "./flow";
 import {
-	Flow,
-	FlowStageBinding,
-	getFlowOutput,
 	getPolicyExpressionOutput,
 	getStageOutput,
-	PolicyBinding,
+	StageAuthenticatorValidate,
+	StageIdentification,
 } from "@pulumi/authentik";
 import { asFunction } from "awilix";
-
-export interface SignIn {
-	flow: Flow;
-	uuid: Output<string>;
-}
 
 /**
  * A copy of `default-authentication-flow` with our own title. Authentik's default blueprint
  * re-applies "Welcome to authentik!" to the stock flow, so the brand points here instead.
- * The stages and their skip policies are the blueprint's own, looked up by name.
+ *
+ * The first step is our own: it takes a username or email, offers saved passkeys (the
+ * browser suggests them in the username field), and links "Forgot password?" to the reset
+ * flow. The other stages and their skip policies are the blueprint's own, looked up by
+ * name: a passkey sign-in skips both the password and the second factor.
  */
-export const signIn = asFunction(({ provider, root }: Cradle) => {
-	const options = { provider, parent: root };
+export const signIn = asFunction((cradle: Cradle): BuiltFlow => {
+	const { recovery } = cradle;
+	const options = { provider: cradle.provider, parent: cradle.root };
 	const stage = (name: string) => getStageOutput({ name }, options).id;
 	const policy = (name: string) => getPolicyExpressionOutput({ name }, options).id;
-	const flow = new Flow(
-		"sign-in",
+	const flow = createFlow(
 		{
 			slug: "sign-in",
 			name: "Sign in",
@@ -33,53 +31,48 @@ export const signIn = asFunction(({ provider, root }: Cradle) => {
 			designation: "authentication",
 			authentication: "none",
 		},
+		cradle,
+	);
+	// Checks a passkey offered in the username field. Identification wants a validate stage
+	// here, not the passkey setup stage.
+	const passkey = new StageAuthenticatorValidate(
+		"sign-in-passkey",
+		{
+			name: "sign-in-passkey",
+			deviceClasses: ["webauthn"],
+			webauthnUserVerification: "required",
+			// It only runs when someone offers a passkey, so there's nothing to set up here.
+			notConfiguredAction: "deny",
+		},
 		options,
 	);
-	// The SDK only exposes the slug (as both `id` and `flowId`); the API wants the flow's UUID.
-	const flowUuid = getFlowOutput({ slug: flow.slug }, options).id;
-	const bind = (
-		name: string,
-		order: number,
-		stageName: string,
-		optionalPolicy?: string,
-	) => {
-		const binding = new FlowStageBinding(
-			`sign-in-${name}`,
-			{
-				target: flowUuid,
-				stage: stage(stageName),
-				order,
-				reEvaluatePolicies: optionalPolicy !== undefined,
-			},
-			options,
-		);
-		if (optionalPolicy) {
-			new PolicyBinding(
-				`sign-in-${name}`,
-				{
-					target: binding.id,
-					policy: policy(optionalPolicy),
-					order: 10,
-					failureResult: true,
-				},
-				options,
-			);
-		}
-		return binding;
-	};
-	bind("identification", 10, "default-authentication-identification");
-	bind(
+	const identification = new StageIdentification(
+		"sign-in-identification",
+		{
+			name: "sign-in-identification",
+			userFields: ["username", "email"],
+			caseInsensitiveMatching: true,
+			pretendUserExists: true,
+			showMatchedUser: true,
+			enableRememberMe: true,
+			webauthnStage: passkey.id,
+			recoveryFlow: recovery.uuid,
+		},
+		options,
+	);
+	flow.bind("identification", 10, identification.id);
+	flow.bind(
 		"password",
 		20,
-		"default-authentication-password",
-		"default-authentication-flow-password-stage",
+		stage("default-authentication-password"),
+		policy("default-authentication-flow-password-stage"),
 	);
-	bind(
+	flow.bind(
 		"mfa",
 		30,
-		"default-authentication-mfa-validation",
-		"default-authentication-flow-authenticator-validate-stage",
+		stage("default-authentication-mfa-validation"),
+		policy("default-authentication-flow-authenticator-validate-stage"),
 	);
-	bind("login", 100, "default-authentication-login");
-	return { flow, uuid: flowUuid };
+	flow.bind("login", 100, stage("default-authentication-login"));
+	return flow;
 }).singleton();

@@ -103,6 +103,7 @@
         "inf-shared": "workspace:*",
       },
       "devDependencies": {
+        "inf-cloudflare": "workspace:*",
         "inf-cluster": "workspace:*",
       },
     },
@@ -3604,7 +3605,7 @@
 
     "import-in-the-middle/es-module-lexer": ["es-module-lexer@3.0.5", "", {}, "sha512-RNq2lKJw53c7z9QRHeiKeA6Ez0oikOqiBGdmxQhKDxEiOX1g5QJR4IoFVwicn8uCZcRWNrXC3NZaJihgK7aEbg=="],
 
-    "inf-apps-auth/@pulumi/authentik": ["@pulumi/authentik@file:infrastructure/apps/authentik/sdks/authentik", { "dependencies": { "@pulumi/pulumi": "^3.269.0", "@types/node": "^20", "typescript": "^4.7.0" } }],
+    "inf-apps-auth/@pulumi/authentik": ["@pulumi/authentik@file:infrastructure/apps/authentik/sdks/authentik", { "dependencies": { "@pulumi/pulumi": "^3.269.0", "@types/node": "^20", "typescript": "^4.7.0" }, "hasInstallScript": true }],
 
     "inf-apps-netbird/@pulumi/netbird": ["@pulumi/netbird@file:infrastructure/apps/netbird/sdks/netbird", { "dependencies": { "@pulumi/pulumi": "^3.269.0", "@types/node": "^20", "typescript": "^4.7.0" } }],
 

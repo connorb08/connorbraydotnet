@@ -1,7 +1,9 @@
 import type { ClusterGateway } from "../network/gateway";
 import type { ClusterLocalStorage } from "../resources/storage";
 import type { NetbirdHost } from "./netbird";
+import type { NetbirdIngress } from "./netbird-ingress";
 import type { ComponentResourceOptions, Output } from "@pulumi/pulumi";
+import { createTailscaleEgress } from "../network/tailscale-egress";
 import { apiextensions, apps, core } from "@pulumi/kubernetes";
 import { ComponentResource, Config } from "@pulumi/pulumi";
 import { requireCredential } from "inf-shared/config";
@@ -11,12 +13,15 @@ const appName = "netbird-reverse-proxy";
 export class NetbirdProxy extends ComponentResource {
 	public readonly deployment: apps.v1.Deployment;
 	public readonly service: core.v1.Service;
+	public readonly tailnetEgress: core.v1.Service;
+	public readonly tailnetEgressTarget: core.v1.Service;
 	public readonly route: apiextensions.CustomResource;
 	public readonly customDomainRoute: apiextensions.CustomResource;
 	public readonly domain: Output<string>;
 
 	constructor(
 		netbird: NetbirdHost,
+		netbirdIngress: NetbirdIngress,
 		storage: ClusterLocalStorage,
 		gateway: ClusterGateway,
 		options?: ComponentResourceOptions,
@@ -60,6 +65,37 @@ export class NetbirdProxy extends ComponentResource {
 			{ dependsOn: [netbird.chart, storage.chart], parent: this },
 		);
 
+		// netbird-server advertises signal and relay at netbird.hostname, a ts.net name
+		// only the tailnet can resolve or route, and only the Tailscale ingress holds a
+		// certificate for it. The embedded client verifies that certificate, so the pod
+		// reaches the ingress through a Tailscale egress proxy instead.
+		this.tailnetEgress = createTailscaleEgress(
+			`${appName}-tailnet`,
+			{
+				tailnetFqdn: netbird.hostname,
+				tags: ["tag:netbird"],
+				metadata: { name: `${appName}-tailnet`, namespace: netbird.namespaceName },
+			},
+			netbirdIngress.tailscaleOperator,
+			{ dependsOn: [netbirdIngress.ingress], parent: this },
+		);
+
+		// The operator fronts egress pods with a headless Service, but hostAliases needs a
+		// stable IP. Egress pods carry `app: <ExternalName Service UID>` and DNAT whatever
+		// reaches their pod IP to the tailnet target.
+		this.tailnetEgressTarget = new core.v1.Service(
+			`${appName}-tailnet-target`,
+			{
+				metadata: { name: `${appName}-tailnet`, namespace: "tailscale" },
+				spec: {
+					type: "ClusterIP",
+					selector: { app: this.tailnetEgress.metadata.uid },
+					ports: [{ name: "https", port: 443, targetPort: 443 }],
+				},
+			},
+			{ dependsOn: [this.tailnetEgress], parent: this },
+		);
+
 		this.deployment = new apps.v1.Deployment(
 			appName,
 			{
@@ -75,6 +111,12 @@ export class NetbirdProxy extends ComponentResource {
 					template: {
 						metadata: { labels },
 						spec: {
+							hostAliases: [
+								{
+									ip: this.tailnetEgressTarget.spec.clusterIP,
+									hostnames: [netbird.hostname],
+								},
+							],
 							containers: [
 								{
 									name: "reverse-proxy",
@@ -118,7 +160,10 @@ export class NetbirdProxy extends ComponentResource {
 					},
 				},
 			},
-			{ dependsOn: [netbird.chart, tokenSecret, certsVolume], parent: this },
+			{
+				dependsOn: [netbird.chart, tokenSecret, certsVolume, this.tailnetEgressTarget],
+				parent: this,
+			},
 		);
 
 		this.service = new core.v1.Service(
