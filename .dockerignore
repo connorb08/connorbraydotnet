@@ -1,0 +1,21 @@
+# Docker builds that use the monorepo root as context (e.g. apps/agentic images).
+.git
+**/.jj
+.devcontainer
+.nx
+.vscode
+.wrangler
+**/node_modules
+**/.tsbuildinfo
+**/.react-router
+**/build
+**/dist
+**/coverage
+**/.aspire
+**/.aspire-local
+**/.env
+**/.env.*
+!**/.env.example
+**/*.db
+**/*.db-wal
+**/*.db-shm

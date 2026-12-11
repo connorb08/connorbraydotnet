@@ -29,8 +29,14 @@ interface AppDefinitionBase {
 	name: string;
 	/** Icon file name (without `.svg`) under the content manager's `icons/apps/`. */
 	icon: string;
-	/** Where the application library tile sends people. */
+	/** The app's address. */
 	url: Input<string>;
+	/**
+	 * Where the application library tile sends people, when that isn't `url`: an address
+	 * that starts the app's Authentik sign-in, so someone already signed in to Authentik
+	 * goes straight in instead of stopping at the app's own login page.
+	 */
+	launchUrl?: Input<string>;
 	/**
 	 * Whether the app has a `<name> Admins` group for `admin` users. Every app has a
 	 * `<name> Users` group, and only its members (admins included) can open the app.

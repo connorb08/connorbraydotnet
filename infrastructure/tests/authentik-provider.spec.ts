@@ -154,6 +154,8 @@ beforeAll(async () => {
 			)) {
 				expect(user.opts.parent).toBe(component?.resource);
 				expect(user.opts.provider).toBe(container.cradle.provider);
+				// Taking someone out of resources/users.ts must not delete their account.
+				expect(user.opts.retainOnDelete).toBe(true);
 			}
 			return {};
 		});
@@ -211,7 +213,7 @@ test("Vault uses a confidential OIDC application with UI and CLI callbacks, limi
 		)?.inputs,
 	).toMatchObject({
 		slug: "vault",
-		metaLaunchUrl: "https://vault.example-tailnet.ts.net",
+		metaLaunchUrl: "https://vault.example-tailnet.ts.net/ui/vault/auth?with=oidc%2F",
 		metaIcon: "https://connorbray.net/cdn/icons/apps/vault.svg",
 		protocolProvider: 42,
 	});
@@ -564,7 +566,12 @@ test("Vikunja registers the exact Authentik OIDC callback with explicit provider
 				resource.type === "authentik:index/application:Application" &&
 				resource.name === "vikunja",
 		)?.inputs,
-	).toMatchObject({ slug: "vikunja", protocolProvider: 42 });
+	).toMatchObject({
+		slug: "vikunja",
+		protocolProvider: 42,
+		metaLaunchUrl:
+			"https://todo.example-tailnet.ts.net/login?redirectToProvider=authentik",
+	});
 });
 
 test("Portainer registers the exact Authentik OIDC callback and restricts access to Connor", () => {
@@ -600,7 +607,8 @@ test("Portainer registers the exact Authentik OIDC callback and restricts access
 	).toMatchObject({
 		slug: "portainer",
 		protocolProvider: 42,
-		metaLaunchUrl: "https://portainer.example-tailnet.ts.net",
+		metaLaunchUrl:
+			"https://identity.example.com/application/o/authorize/?response_type=code&client_id=portainer&redirect_uri=https%3A%2F%2Fportainer.example-tailnet.ts.net%2F&scope=openid+profile+email",
 		metaIcon: "https://connorbray.net/cdn/icons/apps/portainer.svg",
 	});
 });

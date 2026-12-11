@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+config:
+  adminAddr: 0.0.0.0:15000
+llm:
+  port: 4000
+  policies:
+    cors:
+      allowOrigins:
+        - http://localhost:15000
+        - http://127.0.0.1:15000
+        - http://localhost:3005
+        - http://127.0.0.1:3005
+      allowMethods:
+        - GET
+        - POST
+        - OPTIONS
+      allowHeaders:
+        - authorization
+        - content-type
+      allowCredentials: true
+  models:
+    - name: openrouter/*
+      provider: openrouter
+      params:
+        apiKey: $OPENROUTER_API_KEY
+      transformation:
+        model: llmRequest.model.stripPrefix("openrouter/")
+    - name: openai/*
+      provider: openAI
+      params:
+        apiKey: $OPENAI_API_KEY
+        baseUrl: https://api.openai.com/v1
+      transformation:
+        model: llmRequest.model.stripPrefix("openai/")
+    - name: gemini/*
+      provider: openAI
+      params:
+        apiKey: $GEMINI_API_KEY
+        baseUrl: https://generativelanguage.googleapis.com/v1beta/openai
+      transformation:
+        model: llmRequest.model.stripPrefix("gemini/")
+    - name: ollama/*
+      provider: openAI
+      params:
+        apiKey: $OLLAMA_API_KEY
+        baseUrl: http://host.internal:11434/v1
+      transformation:
+        model: llmRequest.model.stripPrefix("ollama/")
+mcp:
+  port: 3000
+  policies:
+    cors:
+      allowOrigins:
+        - http://localhost:15000
+        - http://127.0.0.1:15000
+        - http://localhost:3005
+        - http://127.0.0.1:3005
+      allowMethods:
+        - GET
+        - POST
+        - DELETE
+        - OPTIONS
+      allowHeaders:
+        - authorization
+        - content-type
+        - mcp-protocol-version
+        - mcp-session-id
+        - cache-control
+      exposeHeaders:
+        - Mcp-Session-Id
+      allowCredentials: true
+    mcpAuthorization:
+      rules:
+        - '"authorization" in request.headers && request.headers["authorization"] == "Bearer agent:planner_agent:${AGENT_TOKEN_SECRET}" && mcp.tool.target == "list-read" && mcp.tool.name in ["read_list"]'
+        - '"authorization" in request.headers && request.headers["authorization"] == "Bearer ${TODO_AGENT_TOKEN}" && mcp.tool.target == "list-write" && mcp.tool.name in ["add_item", "read_list"]'
+        - '"authorization" in request.headers && request.headers["authorization"] == "Bearer ${TODO_AGENT_TOKEN}" && mcp.tool.target == "todo" && !(mcp.tool.name in ["labels_delete", "projects_delete", "task_assignees_delete", "task_comments_delete", "tasks_delete"])'
+  targets:
+    - name: list-read
+      mcp:
+        host: http://list-mcp.agent-stack.svc.cluster.local:3002/mcp
+      policies:
+        requestHeaderModifier:
+          set:
+            Authorization: Bearer ${LIST_READ_KEY}
+    - name: list-write
+      mcp:
+        host: http://list-mcp.agent-stack.svc.cluster.local:3002/mcp
+      policies:
+        requestHeaderModifier:
+          set:
+            Authorization: Bearer ${LIST_WRITE_KEY}
+    - name: todo
+      mcp:
+        host: https://todo.sole-pickerel.ts.net/api/v2/mcp
+      policies:
+        requestHeaderModifier:
+          set:
+            Authorization: Bearer ${TODO_API_KEY}

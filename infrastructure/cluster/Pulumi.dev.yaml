@@ -13,8 +13,8 @@ config:
     secure: v1:qP/SnkTxLag3BitP:asVw68WY1AnmcFDge49rxMOOHbATJ9lv7QhDmKU4CJVEpcwF
   cluster:grafanaAdminPassword:
     secure: v1:fkRJQ6rv8uer5ubh:4js88aWmxGndVkYzbVY+etfIBm6SpdyVWzSAc8zUSSJmPYofJr5EeA==
-  cluster:grafanaHostname: grafana.tail717c1.ts.net
-  cluster:netbirdHostname: netbird.tail717c1.ts.net
+  cluster:grafanaHostname: grafana.sole-pickerel.ts.net
+  cluster:netbirdHostname: netbird.sole-pickerel.ts.net
   cluster:netbirdEncryptionKey:
     secure: v1:C+FYEhoO90UuoBZW:YaPsDm1RMye4yU9u1N6nEHkWujVds8hqI/ZLYI4z+ogXvXk/8F5xx3xfkjAmy9W4m9IFicH3jJzDcqfq
   cluster:netbirdAuthSecret:
@@ -27,8 +27,8 @@ config:
   cluster:acmeEmail: connor@connorbray.net
   cluster:authentikBootstrapPassword:
     secure: v1:K0GZjukFptRVRuRQ:SpAHwHL9xARY6wowCHwgG5VxRhDzkRm8ELVDjyuvauaIhdGuBm3j801CvDFa3bTWDr5nDt4ClOIFX0qo2pAHYfLlm0sSUC0Zdet+uICbIFk=
-  cluster:vikunjaHostname: todo.tail717c1.ts.net
-  cluster:portainerHostname: portainer.tail717c1.ts.net
+  cluster:vikunjaHostname: todo.sole-pickerel.ts.net
+  cluster:portainerHostname: portainer.sole-pickerel.ts.net
   cluster:postgresqlBackupKnownHosts:
     secure: v1:JKEXOcCLbLyquR+p:iaEY0kHeC1aWKFZBo3s/vll6bz7hLHDJ/+Jeieae6hPgFd2PA1MlpzYBFGrFjt+rldxLJnEwtbq0yWPxAQV+tJcNPSwue/YUtyuqiKO31WKR0qXoiJg5I8Z2VlemRKh1JxCUBT0NImwkglRtN/+9TgQWGuHVi5bO3yjUpAqjLMsU5ApLVdsIYnm7TE2AWsV8ndB+t8BzA3/Tdi3UgZSesGPAyHy5ORd37KlrwjDJIq3423OOaV7xm+yLVdIk7wIluHvKlWp9x2g=
   cluster:postgresqlBackupHost:

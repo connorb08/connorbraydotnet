@@ -1,6 +1,15 @@
 {
 	"name": "devenv",
-	"image": "devenv:latest",
+	"build": {
+		"dockerfile": "build/docker/base.Dockerfile",
+		"context": "build",
+		"target": "base",
+		"args": {
+			"USER_NAME": "dev",
+			"USER_UID": "1000",
+			"USER_GID": "1000"
+		}
+	},
 	"remoteUser": "dev",
 	"workspaceMount": "source=${localWorkspaceFolder},target=/workspace/${localWorkspaceFolderBasename},type=bind",
 	"workspaceFolder": "/workspace/${localWorkspaceFolderBasename}",
@@ -13,14 +22,14 @@
 		"--hostname=devenv",
 		"--name=devenv",
 		"--add-host=devenv:127.0.0.1",
-		"--network=host",
-		"--env-file=.devcontainer/container.env"
+		"--network=host"
 	],
 	"mounts": [
 		"type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock",
 		"type=volume,source=devenv-home,target=/home/dev",
 		"type=volume,source=devenv-cache,target=/home/dev/.cache",
-		"type=volume,source=devenv-mise-installs,target=/home/dev/.local/share/mise/installs"
+		"type=volume,source=devenv-mise-installs,target=/home/dev/.local/share/mise/installs",
+		"type=volume,source=devenv-mise-system,target=/usr/local/share/mise"
 	],
 	"containerEnv": {
 		"DOCKER_HOST": "unix:///var/run/docker.sock",
@@ -28,6 +37,7 @@
 		"DOTNET_ROOT": "/home/dev/.dotnet",
 		"NODE_VERSION": "26.3.0",
 		"WORKSPACE_PATH": "${containerWorkspaceFolder}",
+		"MISE_SYSTEM_CONFIG_DIR": "${containerWorkspaceFolder}/.devcontainer/tools",
 		"GOPASS_CONFIG": "/home/dev/.config/gopass-container.conf",
 		"VAULT_ADDR": "http://127.0.0.1:8100",
 		"AWS_CONFIG_FILE": "${containerWorkspaceFolder}/.devcontainer/aws/config",
@@ -78,7 +88,10 @@
 				"files.associations": {
 					"wrangler.json": "jsonc",
 					"biome.json": "jsonc"
-				}
+				},
+				// The SDKs mise installs from global.json (DOTNET_ROOT), so the C#
+				// extensions use them instead of downloading their own runtime.
+				"dotnetAcquisitionExtension.sharedExistingDotnetPath": "/home/dev/.dotnet/dotnet"
 			}
 		}
 	}

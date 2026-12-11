@@ -1,0 +1,16 @@
+{
+	"extends": "../../../../tsconfig.base.json",
+	"files": [],
+	"compilerOptions": {
+		"tsBuildInfoFile": ".tsbuildinfo/tsconfig.tsbuildinfo",
+		"outDir": ".tsbuildinfo"
+	},
+	"references": [
+		{
+			"path": "./tsconfig.lib.json"
+		},
+		{
+			"path": "./tsconfig.spec.json"
+		}
+	]
+}

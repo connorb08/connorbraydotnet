@@ -1,126 +1,106 @@
 #!/usr/bin/env nu
 
-# Build the devenv image: a plain Debian base with the `mise oci` layers
-# (system packages, one layer per tool) pushed on top of it.
+# Build the devenv image: Debian, the apt packages from packages.toml, and the
+# mise binary. The default CLI tools are not baked in; ../tools/install.sh
+# installs them when the container starts.
 #
-# Every image and build cache lives in a registry, never in local folders:
-# the remote ECR registry by default, or a local registry container with
-# --local. Build caches are read from the remote registry's --cache-tag tags
-# (also for --local builds) and only written with --write-cache.
+# devsy builds the workspace's own image from ../devcontainer.json. Use this to
+# push the image and its build cache to ECR, or to test a Dockerfile change.
+#
+# The BuildKit cache is read from the remote registry's --cache-tag tag and
+# only written with --write-cache. A missing cache or login is just a cache
+# miss.
 #
 # Examples:
-#   ./build.nu                     # build, push to ECR, load devenv:latest
-#   ./build.nu --local             # same, against a local registry
-#   ./build.nu --only image        # rebuild just the mise layers
+#   ./build.nu                     # build and load devenv:latest into docker
+#   ./build.nu --push --login      # also push to ECR (docker login first)
 #   ./build.nu --no-cache -t v2    # clean build tagged v2
-#   ./build.nu --write-cache       # also refresh the remote cache tags (CI)
-#   ./build.nu && ./build.nu --push-cache   # build, then push caches afterwards
+#   ./build.nu --push --write-cache   # push and refresh the remote cache (CI)
 def main [
-    --local (-l)                    # Use a local registry container instead of ECR
-    --registry (-r): string         # Registry host (default: ECR, or localhost:<port> with --local)
-    --port: int = 5000              # Local registry port (with --local)
-    --tag (-t): string = "latest"   # Image tag for devenv-base and devenv
-    --cache-registry: string        # Registry holding the build caches (default: ECR, also with --local)
-    --cache-tag: string = "buildcache" # Registry tag that holds the build caches
-    --only: string                  # Run a single step: base, image, docker or cache
-    --no-cache                      # Do not read the build caches
-    --write-cache                   # Also update the cache tags during the build (off by default)
-    --push-cache                    # Only push the build caches; run after a build (same as --only cache)
+    --push (-p)                     # Also push <registry>/devenv:<tag>
+    --registry (-r): string         # Registry to push to (default: ECR)
+    --tag (-t): string = "latest"   # Image tag
+    --cache-registry: string        # Registry holding the build cache (default: ECR)
+    --cache-tag: string = "buildcache" # Registry tag that holds the build cache
+    --no-cache                      # Do not read the build cache
+    --write-cache                   # Also update the remote build cache
     --no-load                       # Do not load the result into docker as devenv:<tag>
-    --login                         # `docker login` to ECR first (writes to your docker config)
+    --login                         # `docker login` to ECR first (token lives only for this run)
     --progress: string = "auto"     # buildx progress output: auto, plain, tty, quiet, rawjson
     --dry-run                       # Print the resolved bake definition and exit
 ] {
     cd $env.FILE_PWD
 
-    let only = if $push_cache { "cache" } else { $only }
-    let steps = if $only == null {
-        if $no_load { [base image] } else { [base image docker] }
-    } else if $only in [base image docker cache] {
-        [$only]
-    } else {
-        error make { msg: $"--only must be base, image, docker or cache \(got ($only)\)" }
-    }
-
     let remote = "065897469619.dkr.ecr.us-east-2.amazonaws.com"
-    let registry = if $registry != null {
-        $registry
-    } else if $local {
-        $"localhost:($port)"
-    } else {
-        $remote
-    }
+    let registry = $registry | default $remote
     let cache_registry = $cache_registry | default $remote
 
-    if $local and not $dry_run {
-        ensure-local-registry $port
+    let targets = (if $no_load { [] } else { [image] }) ++ (if $push { [push] } else { [] })
+    if ($targets | is-empty) {
+        error make { msg: "--no-load without --push builds nothing" }
     }
 
+    let docker_config = build-docker-config
+
     let bake_env = {
+        DOCKER_CONFIG: $docker_config
         REGISTRY: $registry
         TAG: $tag
         CACHE_REGISTRY: $cache_registry
         CACHE_TAG: $cache_tag
         READ_CACHE: (not $no_cache | into string)
         WRITE_CACHE: ($write_cache | into string)
-        REGISTRY_AUTH_CONFIG: (if $dry_run { "{}" } else { registry-auth $registry $login })
     }
 
-    let cache_mode = if $only == "cache" { "push" } else if $no_cache { "off" } else if $write_cache { "read-write" } else { "read-only" }
-    print $"(ansi green)devenv(ansi reset) registry=($registry) tag=($tag) cache=($cache_registry):($cache_tag) \(($cache_mode)\) steps=($steps | str join ',')"
+    let cache_mode = if $no_cache { "off" } else if $write_cache { "read-write" } else { "read-only" }
+    print $"(ansi green)devenv(ansi reset) tag=($tag) targets=($targets | str join ',') cache=($cache_registry):($cache_tag) \(($cache_mode)\)"
 
-    with-env $bake_env {
-        if $dry_run {
-            ^docker buildx bake --print ...$steps
-            return
+    # The temp config can hold ECR tokens from --login: remove it even on failure.
+    let failure = try {
+        with-env $bake_env {
+            if $dry_run {
+                ^docker buildx bake --print ...$targets
+            } else {
+                if $login {
+                    ecr-login $registry
+                    if $cache_registry != $registry { ecr-login $cache_registry }
+                }
+                let args = if $no_cache { [--no-cache] } else { [] }
+                # One bake run builds the image once for both targets.
+                ^docker buildx bake --progress $progress ...$args ...$targets
+            }
         }
-        # Each step needs the previous one pushed, so they run in order.
-        for step in $steps {
-            print $"(ansi cyan)==> ($step)(ansi reset)"
-            let args = if $no_cache { [--no-cache] } else { [] }
-            ^docker buildx bake --allow network.host --progress $progress ...$args $step
-        }
-    }
+        null
+    } catch {|err| $err }
+    rm -rf $docker_config
+    if $failure != null { $failure.raw }
 }
 
-# Docker-style config.json with credentials for the in-build `mise oci push`.
-def registry-auth [registry: string, login: bool]: nothing -> string {
+# A temp DOCKER_CONFIG for this run: a copy of yours without devsy's credential
+# store. Its helper (docker-credential-devsy) can hang instead of answering,
+# and docker asks it before every pull, so the build stalls at "resolve image
+# config ... DeadlineExceeded". Without it, Docker Hub pulls are anonymous and
+# --login stores the ECR token in the temp config. The buildx state is linked
+# so the current builder stays selected.
+def build-docker-config [] {
+    let src = $env.DOCKER_CONFIG? | default ($env.HOME | path join .docker)
+    let dir = mktemp --directory --tmpdir devenv-docker.XXXXXX
+    let src_config = $src | path join config.json
+    let config = if ($src_config | path exists) { open --raw $src_config | from json } else { {} }
+    let config = if ($config.credsStore? == "devsy") { $config | reject credsStore } else { $config }
+    $config | to json | save ($dir | path join config.json)
+    if ($src | path join buildx | path exists) {
+        ^ln -s ($src | path join buildx) ($dir | path join buildx)
+    }
+    $dir
+}
+
+# `docker login` to an ECR registry; other registries are left alone.
+def ecr-login [registry: string] {
     let ecr = $registry | parse --regex '^\d+\.dkr\.ecr\.(?<region>[^.]+)\.amazonaws\.com$'
     if ($ecr | is-empty) {
-        # Local / loopback registries need no credentials.
-        return ({ auths: {} } | to json --raw)
-    }
-
-    let password = ^aws ecr get-login-password --region $ecr.0.region | str trim
-    if $login {
-        $password | ^docker login --username AWS --password-stdin $registry
-    }
-    { auths: { $registry: { auth: ($"AWS:($password)" | encode base64) } } } | to json --raw
-}
-
-# Start (or reuse) the local registry container, reachable at
-# localhost:<port> from the active buildx builder.
-def ensure-local-registry [port: int] {
-    let name = "devenv-registry"
-    let builder = ^docker buildx inspect --bootstrap | lines | parse --regex '^(?<key>[^:]+):\s+(?<value>.*)$'
-    let driver = $builder | where key == "Driver" | get value.0
-    let node = $builder | where key == "Name" | get value | last
-
-    # docker-container builders run buildkit in their own container, where
-    # localhost is that container: share its network namespace. The docker
-    # driver runs buildkit in the daemon, so publish the port on the host.
-    let network = if $driver == "docker-container" {
-        [--network $"container:buildx_buildkit_($node)"]
-    } else {
-        [--publish $"127.0.0.1:($port):($port)"]
-    }
-
-    let running = ^docker ps --quiet --filter $"name=^($name)$" | str trim
-    if ($running | is-not-empty) {
         return
     }
-
-    do --ignore-errors { ^docker rm --force $name } | ignore
-    print $"(ansi cyan)==> starting local registry ($name) on localhost:($port)(ansi reset)"
-    ^docker run --detach --name $name ...$network --env $"REGISTRY_HTTP_ADDR=:($port)" --volume $"($name):/var/lib/registry" registry:2.8.3 | ignore
+    ^aws ecr get-login-password --region $ecr.0.region
+        | ^docker login --username AWS --password-stdin $registry
 }

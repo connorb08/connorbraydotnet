@@ -124,7 +124,6 @@ export default defineConfig({
 			"no-script-url": "error",
 			"no-await-in-loop": "warn",
 			"max-params": ["warn", { max: 5 }],
-			"max-lines-per-function": ["warn", { max: 100, skipBlankLines: true }],
 			"unicorn/no-empty-file": "off",
 			"unicorn/require-module-specifiers": "off",
 			"unicorn/prefer-node-protocol": "error",

@@ -1,4 +1,5 @@
 import { defineApp } from "./config";
+import { all } from "@pulumi/pulumi";
 
 export const netbird = defineApp((config) => ({
 	protocol: "oidc",
@@ -19,6 +20,8 @@ export const vault = defineApp((config) => ({
 	name: "Vault",
 	icon: "vault",
 	url: config.vaultUrl,
+	// Vault can't start OIDC from a link; this opens its login form with OIDC already chosen.
+	launchUrl: `${config.vaultUrl}/ui/vault/auth?with=oidc%2F`,
 	// The Vault stack grants its admin policy to the admin group's `groups` claim.
 	admins: true,
 	clientId: "vault",
@@ -38,6 +41,10 @@ export const vikunja = defineApp((config) => ({
 	name: "Vikunja",
 	icon: "vikunja",
 	url: config.vikunjaUrl,
+	// Vikunja's login page goes straight to the provider with this key.
+	launchUrl: config.vikunjaUrl.apply(
+		(url) => `${url}/login?redirectToProvider=authentik`,
+	),
 	// Vikunja's chart owns the client credentials; the cluster stack exports them.
 	clientId: config.vikunjaClientId,
 	clientSecret: config.vikunjaClientSecret,
@@ -55,6 +62,21 @@ export const portainer = defineApp((config) => ({
 	name: "Portainer",
 	icon: "portainer",
 	url: config.portainerUrl,
+	// Portainer's OAuth sign-in carries no state, so the tile can start it at Authentik: the
+	// same authorize request as its login button, which returns to Portainer with a code.
+	launchUrl: all([
+		config.apiEndpoint,
+		config.portainerUrl,
+		config.portainerClientId,
+	]).apply(
+		([authentik, url, clientId]) =>
+			`${authentik}/application/o/authorize/?${new URLSearchParams({
+				response_type: "code",
+				client_id: clientId,
+				redirect_uri: `${url}/`,
+				scope: "openid profile email",
+			}).toString()}`,
+	),
 	// Portainer's cluster app owns the client credentials; the cluster stack exports them.
 	clientId: config.portainerClientId,
 	clientSecret: config.portainerClientSecret,

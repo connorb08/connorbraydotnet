@@ -1,0 +1,18 @@
+{
+	"extends": "./tsconfig.json",
+	"include": ["tests"],
+	"compilerOptions": {
+		"tsBuildInfoFile": ".tsbuildinfo/tsconfig.spec.tsbuildinfo",
+		"types": ["bun"],
+		"allowImportingTsExtensions": true,
+		"noUncheckedIndexedAccess": false
+	},
+	"references": [
+		{
+			"path": "./tsconfig.lib.json"
+		},
+		{
+			"path": "../secrets/tsconfig.lib.json"
+		}
+	]
+}

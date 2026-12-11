@@ -1,0 +1,18 @@
+{
+	"$schema": "./devsy.schema.json",
+	"ide": "vscode",
+	"workspace": {
+		"provider": "docker-rancher"
+	},
+	"up": {
+		"detach": true,
+		"flags": []
+	},
+	"ssh": {
+		"gpgForwarding": true
+	},
+	"dotfiles": {
+		"source": "~/.dotfiles",
+		"targetPath": "/home/dev/.dotfiles"
+	}
+}

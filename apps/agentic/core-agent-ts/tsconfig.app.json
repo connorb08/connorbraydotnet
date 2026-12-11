@@ -1,0 +1,21 @@
+{
+	"extends": "./tsconfig.json",
+	"include": ["src"],
+	"compilerOptions": {
+		"tsBuildInfoFile": ".tsbuildinfo/tsconfig.app.tsbuildinfo",
+		"types": ["bun"],
+		"allowImportingTsExtensions": true,
+		"noUncheckedIndexedAccess": false
+	},
+	"references": [
+		{
+			"path": "../packages/auth/tsconfig.lib.json"
+		},
+		{
+			"path": "../packages/resources/tsconfig.lib.json"
+		},
+		{
+			"path": "../packages/secrets/tsconfig.lib.json"
+		}
+	]
+}

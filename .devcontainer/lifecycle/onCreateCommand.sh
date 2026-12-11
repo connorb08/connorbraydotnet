@@ -21,3 +21,15 @@ mise_installs_dir="${MISE_INSTALLS_DIR:-$HOME/.local/share/mise/installs}"
 if [[ -d "$mise_installs_dir" && ! -w "$mise_installs_dir" ]]; then
   sudo chown -R "$(id -u):$(id -g)" "$mise_installs_dir"
 fi
+
+# Docker creates the volume mount point's missing parents (~/.local,
+# ~/.local/share/mise) as root, which stops mise from creating downloads/ and
+# shims/ next to installs/. Take ownership of each one, but not recursively.
+mise_parent="$(dirname "$mise_installs_dir")"
+while [[ "$mise_parent" == "$HOME"/* ]]; do
+  [[ -O "$mise_parent" ]] || sudo chown "$(id -u):$(id -g)" "$mise_parent"
+  mise_parent="$(dirname "$mise_parent")"
+done
+
+# Default tools (and personal ones) before postCreateCommand, which needs pre-commit.
+bash "$(dirname "$0")/../tools/install.sh"

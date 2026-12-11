@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: core-agent-config
+  namespace: agent-stack
+data:
+  PORT: "8080"
+  WORKSPACE_DIR: "/workspace"
+  # Upstream LLM configuration (OpenRouter, OpenAI, Gemini, or host Ollama)
+  LLM_PROVIDER: "openai"
+  LLM_BASE_URL: "https://openrouter.ai/api/v1"
+  LLM_MODEL: "openai/gpt-4o-mini"
+  # Route ALL MCP traffic exclusively through agentgateway
+  MCP_GATEWAY_URL: "http://agentgateway.agent-stack.svc.cluster.local:3000/mcp"
+  # SQLite session store backed by pod volume (set to "memory" for ephemeral testing)
+  SESSION_BACKEND: "sqlite"
+  SESSION_DB_PATH: "/data/sessions.db"
+  HTTP_TIMEOUT_SECONDS: "90"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agentgateway-config-template
+  namespace: agent-stack
+data:
+  agentgateway-config.yaml: |
+    # yaml-language-server: $schema=https://agentgateway.dev/schema/config
+    config:
+      adminAddr: "0.0.0.0:15000"
+
+    llm:
+      port: 4000
+      policies:
+        cors:
+          allowOrigins:
+            - "http://localhost:15000"
+            - "http://127.0.0.1:15000"
+          allowMethods:
+            - GET
+            - POST
+            - OPTIONS
+          allowHeaders:
+            - authorization
+            - content-type
+          allowCredentials: true
+      models:
+        - name: "openrouter/*"
+          provider: openrouter
+          params:
+            apiKey: "$OPENROUTER_API_KEY"
+          transformation:
+            model: llmRequest.model.stripPrefix("openrouter/")
+
+    mcp:
+      port: 3000
+
+      policies:
+        cors:
+          allowOrigins:
+            - "http://localhost:15000"
+            - "http://127.0.0.1:15000"
+          allowMethods:
+            - GET
+            - POST
+            - DELETE
+            - OPTIONS
+          allowHeaders:
+            - authorization
+            - content-type
+            - mcp-protocol-version
+            - mcp-session-id
+            - cache-control
+          exposeHeaders:
+            - "Mcp-Session-Id"
+          allowCredentials: true
+
+        mcpAuthorization:
+          rules:
+            - >-
+              "authorization" in request.headers &&
+              request.headers["authorization"] == "Bearer ${TODO_AGENT_TOKEN}" &&
+              mcp.tool.target == "todo"
+
+      targets:
+        - name: todo
+          mcp:
+            host: https://todo.sole-pickerel.ts.net/api/v2/mcp
+          policies:
+            requestHeaderModifier:
+              set:
+                Authorization: "Bearer ${TODO_API_KEY}"

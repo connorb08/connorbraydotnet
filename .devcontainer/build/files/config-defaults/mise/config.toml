@@ -1,1 +1,10 @@
-# settings
+# Personal mise config (copied once into a new home volume; yours to edit).
+#
+# The repo's default tools (.devcontainer/tools) are already active, so list
+# only extra tools, or versions that should replace a default for you:
+#
+#   mise use -g jjui@0.10.13     # writes ~/.config/mise/conf.d/tools.toml
+#
+# Personal tools install into ~/.local/share/mise on every container start.
+
+[tools]

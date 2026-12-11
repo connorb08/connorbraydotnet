@@ -1,0 +1,31 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"files": [],
+	"compilerOptions": {
+		"tsBuildInfoFile": ".tsbuildinfo/tsconfig.tsbuildinfo",
+		"outDir": ".tsbuildinfo"
+	},
+	"references": [
+		{
+			"path": "./packages/secrets"
+		},
+		{
+			"path": "./packages/resources"
+		},
+		{
+			"path": "./packages/auth"
+		},
+		{
+			"path": "./core-agent-ts"
+		},
+		{
+			"path": "./plugins/list-mcp"
+		},
+		{
+			"path": "./web"
+		},
+		{
+			"path": "./scripts"
+		}
+	]
+}

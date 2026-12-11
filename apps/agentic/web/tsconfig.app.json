@@ -1,0 +1,39 @@
+{
+	"extends": "./tsconfig.json",
+	"include": [
+		".react-router/types/**/*",
+		"app/**/*",
+		"app/**/.server/**/*",
+		"app/**/.client/**/*"
+	],
+	"compilerOptions": {
+		"tsBuildInfoFile": ".tsbuildinfo/tsconfig.app.tsbuildinfo",
+		"lib": ["DOM", "DOM.Iterable", "ES2023"],
+		"types": ["node", "vite/client"],
+		"target": "ES2022",
+		"module": "ES2022",
+		"moduleResolution": "bundler",
+		"jsx": "react-jsx",
+		"rootDirs": [".", "./.react-router/types"],
+		"esModuleInterop": true,
+		"resolveJsonModule": true,
+		"noUncheckedIndexedAccess": false
+	},
+	"references": [
+		{
+			"path": "../../../packages/components/tsconfig.lib.json"
+		},
+		{
+			"path": "../../../packages/themes/tsconfig.lib.json"
+		},
+		{
+			"path": "../packages/auth/tsconfig.lib.json"
+		},
+		{
+			"path": "../packages/resources/tsconfig.lib.json"
+		},
+		{
+			"path": "../packages/secrets/tsconfig.lib.json"
+		}
+	]
+}

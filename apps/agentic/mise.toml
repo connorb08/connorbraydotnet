@@ -1,0 +1,4 @@
+# Tools for local development with Aspire (`make dev`). Run `mise install` here.
+[tools]
+aspire = "17.0.1"
+"github:agentgateway/agentgateway" = "1.8.1"

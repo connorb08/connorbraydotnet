@@ -1,7 +1,12 @@
 # syntax=docker/dockerfile:1
 
-# Plain Debian system setup. Pushed as <REGISTRY>/devenv-base:<TAG>, which
-# builder.Dockerfile passes to `mise oci push --from`.
+# The devenv image: Debian, the apt packages from packages.toml, and the mise
+# binary. The default CLI tools are not baked in: ../tools/install.sh installs
+# them into /usr/local/share/mise (a volume) when the container starts.
+
+ARG MISE_VERSION=2026.12.6
+
+FROM ghcr.io/jdx/mise:${MISE_VERSION}-debian AS mise
 
 FROM debian:trixie-slim AS base
 
@@ -17,17 +22,20 @@ ENV MISE_SYSTEM_DATA_DIR="/usr/local/share/mise" \
     MISE_CACHE_DIR="/home/dev/.cache/mise" \
     MISE_TMP_DIR="/tmp/mise" \
     DOTNET_ROOT="/home/dev/.dotnet" \
-    PATH="/home/dev/.local/share/mise/shims:/usr/local/share/mise/shims:/home/dev/.dotnet:/home/dev/.dotnet/tools:${PATH}"
+    PATH="/home/dev/.dotnet:/home/dev/.dotnet/tools:/home/dev/.local/share/mise/shims:/usr/local/share/mise/shims:${PATH}"
+# ~/.dotnet (mise's dotnet_root, holding every installed SDK) comes before the
+# mise shims: C# Dev Kit resolves `dotnet` on PATH and, finding the shim, runs
+# mise itself instead of the .NET host. global.json still picks the SDK.
 
 SHELL ["/bin/bash", "-e", "-u", "-o", "pipefail", "-c"]
 
-# The rest of the apt packages come from [bootstrap.packages] in the mise
-# layers; only what the base setup below needs is installed here:
+# The rest of the apt packages come from packages.toml (next step); only what
+# the base setup below needs is installed here:
 #   sudo, locales                    - configured below
 #   zsh                              - files/etc/zsh/ overrides /etc/zsh/zshrc
 #   golang-github-containers-common  - owns /etc/containers/policy.json, which
-#     files/etc/ overrides. Installed in the mise layer instead, dpkg would hit
-#     a conffile prompt on the existing file and fail the build.
+#     files/etc/ overrides, so it must be installed before that COPY or dpkg
+#     hits a conffile prompt and fails the build.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     <<EOF
@@ -35,6 +43,24 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get update
     apt-get install --yes --no-install-recommends \
         sudo locales zsh golang-github-containers-common
+EOF
+
+COPY --from=mise /usr/local/bin/mise /usr/local/bin/mise
+
+# apt packages declared in packages.toml. mise's dirs point at /tmp so the root
+# build leaves nothing behind in /home/dev (which seeds the home volume).
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    --mount=type=bind,source=packages.toml,target=/tmp/devenv-packages/conf.d/packages.toml \
+    <<EOF
+    export MISE_SYSTEM_CONFIG_DIR=/tmp/devenv-packages \
+        MISE_CONFIG_DIR=/tmp/mise-build/config \
+        MISE_GLOBAL_CONFIG_FILE=/tmp/mise-build/config/config.toml \
+        MISE_DATA_DIR=/tmp/mise-build/data \
+        MISE_STATE_DIR=/tmp/mise-build/state \
+        MISE_CACHE_DIR=/tmp/mise-build/cache
+    mise bootstrap --only packages --yes
+    rm -rf /tmp/mise-build
 EOF
 
 # Register mise-managed Docker CLI plugins system-wide
@@ -74,8 +100,8 @@ ENV LANG="en_US.UTF-8" \
 
 # Directories and ownership. Pre-create standard $HOME subdirectories owned by
 # $USER_NAME so nested bind mounts never create root-owned parent directories.
-# /usr/local/share/mise is the mise mount point; tool layers on top are owned by
-# [oci].user_id/group_id.
+# /usr/local/share/mise holds the default tools (the devenv-mise-system volume,
+# which takes this directory's ownership when Docker first creates it).
 RUN install -d -o $USER_NAME -g $USER_NAME \
         /workspace \
         /usr/local/share/mise \
@@ -112,7 +138,6 @@ RUN install -d -o $USER_NAME -g $USER_NAME \
 COPY --chown=$USER_NAME:$USER_NAME files/home/ /home/dev/
 COPY --chown=$USER_NAME:$USER_NAME files/config-defaults/ /usr/local/share/devenv/config-defaults/
 
-# Env, User, Entrypoint and WorkingDir are inherited by `mise oci build`.
 USER $USER_NAME
 ENV USER=$USER_NAME
 

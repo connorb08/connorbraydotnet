@@ -75,7 +75,7 @@ export function createOidcApplication(
 		{
 			name: app.name,
 			slug: app.slug,
-			metaLaunchUrl: app.url,
+			metaLaunchUrl: app.launchUrl ?? app.url,
 			metaIcon: appIcon(app.icon),
 			protocolProvider: oauth.id.apply(
 				positiveInteger(`${app.name}: Authentik OAuth2 provider ID`),

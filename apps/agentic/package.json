@@ -1,0 +1,21 @@
+{
+	"name": "agentic",
+	"private": true,
+	"type": "module",
+	"description": "Markdown-driven multi-agent workspace: core-agent, agentgateway policy, web control plane, MCP plugins",
+	"scripts": {
+		"dev": "make dev",
+		"compile-policy": "bun run scripts/compile-gateway-policy.ts",
+		"test": "bun test packages/ core-agent-ts/tests/",
+		"typecheck": "tsc -b"
+	},
+	"dependencies": {
+		"@agent-stack/auth": "workspace:*",
+		"@agent-stack/resources": "workspace:*",
+		"@agent-stack/secrets": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

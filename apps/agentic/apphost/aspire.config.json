@@ -1,0 +1,16 @@
+{
+	"appHost": {
+		"path": "apphost.mts",
+		"language": "typescript/nodejs"
+	},
+	"profiles": {
+		"http": {
+			"applicationUrl": "http://localhost:18888",
+			"environmentVariables": {
+				"ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "http://localhost:18889",
+				"ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "http://localhost:18890",
+				"ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true"
+			}
+		}
+	}
+}

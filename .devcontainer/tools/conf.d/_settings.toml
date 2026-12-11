@@ -1,0 +1,23 @@
+# Settings for the repo's default tools. This directory is the container's
+# MISE_SYSTEM_CONFIG_DIR, so these apply to every shell in the container.
+# Personal tools and settings belong in ~/.config/mise (see ../README.md).
+#
+# Don't set [tool_config] locked = true here: it applies globally and would
+# make personal tools (which have no lockfile) fail to install. install.sh
+# passes --locked for the defaults instead.
+[settings]
+experimental = true
+registry_floating = true
+install_layout = "identity"
+dotnet.dotnet_root = "/home/dev/.dotnet"
+idiomatic_version_file_enable_tools = ["dotnet"]
+system_installs_dir = "/usr/local/share/mise/installs"
+system_shims_dir = "/usr/local/share/mise/shims"
+
+[settings.write_targets]
+tools = "~/.config/mise/conf.d/tools.toml"
+packages = "~/.config/mise/conf.d/packages.toml"
+dotfiles = "~/.config/mise/conf.d/dotfiles.toml"
+
+[env]
+_.path = ["~/.dotnet/tools"]

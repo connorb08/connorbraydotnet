@@ -1,0 +1,114 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://connorbray.net/schemas/devsy.schema.json",
+	"title": "devsy.sh Configuration",
+	"description": "Settings for ./devsy.sh. Copy devsy.example.json to devsy.local.json (gitignored). $DEVSY_CONFIG_FILE is deep-merged on top, and DEVSY_* environment variables override both.",
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"description": "Path or URL to this JSON Schema for editor autocomplete and validation."
+		},
+		"ide": {
+			"type": "string",
+			"examples": ["vscode", "cursor", "zed", "antigravity", "windsurf", "rider", "none"],
+			"description": "IDE opened by `./devsy.sh` and `./devsy.sh ide` (run `./devsy.sh ide list` for all). Unset: `up` starts headless. Env: DEVSY_IDE."
+		},
+		"workspace": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"id": {
+					"type": "string",
+					"default": "devenv",
+					"description": "Devsy workspace ID. Env: DEVSY_WORKSPACE_ID."
+				},
+				"provider": {
+					"type": "string",
+					"default": "docker-rancher",
+					"examples": ["docker-rancher", "orbstack", "docker", "podman"],
+					"description": "Devsy provider. Env: DEVSY_PROVIDER."
+				},
+				"folder": {
+					"type": "string",
+					"description": "Absolute workspace path inside the container (default /workspace/<repo-dir-name>). Env: DEVSY_WORKSPACE_FOLDER."
+				},
+				"sshHostAlias": {
+					"type": "string",
+					"description": "SSH host alias (connect with `ssh <alias>.devsy`); applies when the workspace is created. Default: the workspace ID. Env: DEVSY_SSH_HOST_ALIAS."
+				}
+			}
+		},
+		"up": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"detach": {
+					"type": "boolean",
+					"default": true,
+					"description": "Return immediately from `up` and provision in the background. false streams lifecycle hooks in the terminal. Env: DEVSY_DETACH."
+				},
+				"flags": {
+					"type": "array",
+					"items": { "type": "string" },
+					"examples": [["--pull"], ["--workspace-env", "FOO=bar"]],
+					"description": "Extra flags for every `devsy workspace up` (one argument per item). Command-line flags still win. Env: DEVSY_UP_FLAGS (space-separated)."
+				}
+			}
+		},
+		"ssh": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"tunnel": {
+					"type": "boolean",
+					"default": false,
+					"description": "Use a local TCP tunnel instead of ProxyCommand for SSH. Env: DEVSY_SSH_TUNNEL."
+				},
+				"gpgForwarding": {
+					"type": "boolean",
+					"default": true,
+					"description": "Forward the host gpg-agent into the workspace. Env: DEVSY_SSH_GPG_FORWARDING."
+				}
+			}
+		},
+		"dotfiles": {
+			"description": "Dotfiles to install in the container: a source string, false to disable, or an object. Default: ~/.dotfiles if it exists.",
+			"oneOf": [
+				{ "type": "boolean", "const": false },
+				{ "$ref": "#/$defs/dotfilesSource" },
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"source": { "$ref": "#/$defs/dotfilesSource" },
+						"targetPath": {
+							"type": "string",
+							"default": "/home/dev/.dotfiles",
+							"description": "Where the dotfiles live inside the container. Env: DEVSY_DOTFILES_TARGET_PATH."
+						},
+						"script": {
+							"type": "string",
+							"examples": ["install.sh", "bootstrap", "script/setup"],
+							"description": "Install script inside the dotfiles. Unset: auto-detect install.sh/bootstrap/setup, else symlink dotfiles into $HOME. Env: DEVSY_DOTFILES_SCRIPT."
+						}
+					}
+				}
+			]
+		}
+	},
+	"$defs": {
+		"dotfilesSource": {
+			"type": "string",
+			"examples": [
+				"~/.dotfiles",
+				"https://github.com/me/dotfiles",
+				"git@github.com:me/dotfiles.git",
+				"me/dotfiles",
+				"none"
+			],
+			"description": "Local directory, git URL, git@host:path, or GitHub owner/repo; \"none\" disables. Env: DEVSY_DOTFILES."
+		}
+	}
+}

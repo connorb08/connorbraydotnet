@@ -1,0 +1,22 @@
+{
+	"name": "@agent-stack/list-mcp",
+	"version": "1.0.0",
+	"private": true,
+	"description": "Basic TypeScript MCP test server for a stateful string list with read and write permissions",
+	"type": "module",
+	"scripts": {
+		"start": "bun run src/index.ts",
+		"dev": "bun --watch src/index.ts",
+		"typecheck": "tsc -b"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "catalog:",
+		"express": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"@types/express": "catalog:",
+		"typescript": "catalog:"
+	}
+}

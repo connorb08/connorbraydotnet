@@ -1,0 +1,28 @@
+{
+	"name": "@agent-stack/core-agent-ts",
+	"version": "0.2.0",
+	"private": true,
+	"type": "module",
+	"description": "TypeScript (Bun) port of core-agent using Google ADK, CASL auth, and shared monorepo packages",
+	"scripts": {
+		"start": "bun run src/index.ts",
+		"dev": "bun --watch run src/index.ts",
+		"typecheck": "tsc -b",
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@agent-stack/auth": "workspace:*",
+		"@agent-stack/resources": "workspace:*",
+		"@agent-stack/secrets": "workspace:*",
+		"@google/adk": "catalog:",
+		"@google/adk-devtools": "catalog:",
+		"@google/genai": "catalog:",
+		"@modelcontextprotocol/sdk": "catalog:",
+		"yaml": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}
