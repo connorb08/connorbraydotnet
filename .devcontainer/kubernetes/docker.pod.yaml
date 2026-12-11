@@ -1,0 +1,31 @@
+# Pod template for the Kubernetes workspace when kubernetes.docker is on:
+# ./devsy.sh passes it as the POD_MANIFEST_TEMPLATE provider option. Devsy adds
+# its own "devsy" container and the workspace volume; this adds a Docker daemon
+# next to it. Containers in a pod share localhost, so the workspace reaches the
+# daemon at tcp://127.0.0.1:2375 and nothing outside the pod can: devsy.sh
+# sets DEVENV_DOCKER_HOST, which devcontainer.json's DOCKER_HOST reads.
+#
+# The sidecar is privileged, so the namespace's Pod Security level must allow
+# privileged pods.
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+    - name: docker
+      image: docker:dind
+      # Starts with "dockerd": given only flags, the image's entrypoint adds its
+      # own --host=tcp://0.0.0.0:2375, which clashes with this one.
+      args: ["dockerd", "--host=tcp://127.0.0.1:2375", "--tls=false"]
+      env:
+        - name: DOCKER_TLS_CERTDIR
+          value: ""
+      securityContext:
+        privileged: true
+      volumeMounts:
+        - name: docker-data
+          mountPath: /var/lib/docker
+  volumes:
+    # Images and containers last as long as the pod: stopping or recreating the
+    # workspace starts with an empty Docker.
+    - name: docker-data
+      emptyDir: {}

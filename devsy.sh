@@ -30,13 +30,15 @@ REPO_CONFIG="${SCRIPT_DIR}/.devcontainer/devsy.local.json"
 CONFIG_EXAMPLE="${SCRIPT_DIR}/.devcontainer/devsy.example.json"
 LOADED_CONFIGS=""
 CONFIG_UP_FLAGS=()
+CONFIG_K8S_OPTIONS=()
 
 # Merge the config files (lowest priority first) and print one
-# "ENV_NAME<TAB>value" line per setting; "UP_FLAG" lines carry up.flags items.
+# "ENV_NAME<TAB>value" line per setting; "UP_FLAG" lines carry up.flags items
+# and "K8S_OPTION" lines carry kubernetes.options as KEY=VALUE.
 # shellcheck disable=SC2016
 CONFIG_JQ='
   reduce .[] as $f ({}; . * $f) as $c
-  | ($c | keys - ["$schema", "workspace", "ide", "up", "ssh", "dotfiles"]) as $unknown
+  | ($c | keys - ["$schema", "workspace", "ide", "up", "ssh", "dotfiles", "kubernetes"]) as $unknown
   | if ($unknown | length) > 0 then
       ("unknown top-level key(s): " + ($unknown | join(", ")) + "\n" | stderr) else . end
   | ($c.dotfiles
@@ -55,7 +57,14 @@ CONFIG_JQ='
       ["DEVSY_DOTFILES",             $d.source],
       ["DEVSY_DOTFILES_TARGET_PATH", $d.targetPath],
       ["DEVSY_DOTFILES_SCRIPT",      $d.script],
-      (($c.up.flags // [])[] | ["UP_FLAG", .])
+      ["DEVSY_K8S_CONTEXT",          $c.kubernetes.context],
+      ["DEVSY_K8S_CONFIG",           $c.kubernetes.config],
+      ["DEVSY_K8S_NAMESPACE",        $c.kubernetes.namespace],
+      ["DEVSY_K8S_IMAGE",            $c.kubernetes.image],
+      ["DEVSY_K8S_DOCKER",           $c.kubernetes.docker],
+      (($c.up.flags // [])[] | ["UP_FLAG", .]),
+      (($c.kubernetes.options // {}) | to_entries[]
+        | ["K8S_OPTION", "\(.key)=\(.value | tostring)"])
     )
   | select(.[1] != null)
   | "\(.[0])\t\(.[1] | tostring)"
@@ -81,6 +90,7 @@ load_config() {
     case "$key" in
       "") ;;
       UP_FLAG) CONFIG_UP_FLAGS+=("$val") ;;
+      K8S_OPTION) CONFIG_K8S_OPTIONS+=("$val") ;;
       *) [[ -n "${!key+x}" ]] || printf -v "$key" '%s' "$val" ;; # env wins
     esac
   done <<<"$out"
@@ -109,6 +119,23 @@ DOTFILES="${DEVSY_DOTFILES-${HOME}/.dotfiles}"
 DOTFILES_EXPLICIT="${DEVSY_DOTFILES+1}"
 DOTFILES_TARGET_PATH="${DEVSY_DOTFILES_TARGET_PATH:-/home/dev/.dotfiles}"
 DOTFILES_SCRIPT="${DEVSY_DOTFILES_SCRIPT:-}" # empty = auto-detect
+
+# Kubernetes provider settings, used only when PROVIDER is devsy's kubernetes
+# provider. The image is the one ./.devcontainer/build/build.nu --push
+# publishes; empty or "none" lets devsy build devcontainer.json in the cluster.
+K8S_CONTEXT="${DEVSY_K8S_CONTEXT:-}"
+K8S_CONFIG="${DEVSY_K8S_CONFIG:-}" # kubeconfig file; empty = from $KUBECONFIG
+K8S_NAMESPACE="${DEVSY_K8S_NAMESPACE:-}"
+K8S_IMAGE="${DEVSY_K8S_IMAGE-065897469619.dkr.ecr.us-east-2.amazonaws.com/devenv:latest}"
+K8S_DOCKER="${DEVSY_K8S_DOCKER:-false}"
+# Extra provider options (KEY=VALUE): DEVSY_K8S_OPTIONS (space-separated)
+# replaces the config file's kubernetes.options.
+if [[ -n "${DEVSY_K8S_OPTIONS+x}" ]]; then
+  read -r -a K8S_OPTIONS <<<"$DEVSY_K8S_OPTIONS"
+else
+  K8S_OPTIONS=(${CONFIG_K8S_OPTIONS[@]+"${CONFIG_K8S_OPTIONS[@]}"})
+fi
+K8S_DIR="${SCRIPT_DIR}/.devcontainer/kubernetes"
 
 LIFECYCLE_DIR="${WORKSPACE_FOLDER}/.devcontainer/lifecycle"
 
@@ -252,6 +279,121 @@ cmd_dotfiles() {
   apply_dotfiles
 }
 
+# --------------------------------------------------------------- provider ---
+
+PROVIDERS_JSON=""
+providers_json() {
+  if [[ -z "$PROVIDERS_JSON" ]]; then
+    PROVIDERS_JSON="$(devsy provider list --result-format json 2>/dev/null || true)"
+    [[ -n "$PROVIDERS_JSON" ]] || PROVIDERS_JSON='{}'
+  fi
+  printf '%s\n' "$PROVIDERS_JSON"
+}
+
+# True if PROVIDER is devsy's kubernetes provider: the built-in name, or a
+# provider added from it under another name (devsy provider add kubernetes
+# --name work-cluster).
+is_kubernetes_provider() {
+  [[ "$PROVIDER" == kubernetes ]] && return 0
+  command -v jq >/dev/null 2>&1 || return 1
+  providers_json | jq -e --arg p "$PROVIDER" \
+    '.[$p].config.source.raw == "kubernetes"' >/dev/null 2>&1
+}
+
+# The kubernetes provider is built into devsy; add it on first use.
+ensure_kubernetes_provider() {
+  [[ "$PROVIDER" == kubernetes ]] || return 0
+  command -v jq >/dev/null 2>&1 || return 0
+  if ! providers_json | jq -e 'has("kubernetes")' >/dev/null 2>&1; then
+    info "Adding devsy's kubernetes provider"
+    devsy provider add kubernetes --use=false >/dev/null
+    PROVIDERS_JSON=""
+  fi
+}
+
+# A workspace keeps the provider it was created with, so switching
+# workspace.provider for an existing ID would not move it.
+check_workspace_provider() {
+  command -v jq >/dev/null 2>&1 || return 0
+  local current
+  current="$(devsy workspace list --result-format json 2>/dev/null \
+    | jq -r --arg id "$WORKSPACE_ID" '.[]? | select(.id == $id) | .provider.name // empty' 2>/dev/null || true)"
+  if [[ -n "$current" && "$current" != "$PROVIDER" ]]; then
+    die "Workspace \"$WORKSPACE_ID\" already runs on provider \"$current\", not \"$PROVIDER\". Set a different workspace.id for this one, or delete the existing one with ./devsy.sh down."
+  fi
+}
+
+# Print the one kubeconfig file to hand devsy, or nothing to let it use the
+# default. Devsy reads $KUBECONFIG as a single path, so for a list
+# (a.yaml:b.yaml) pick the file that defines the context.
+resolve_kubeconfig() {
+  if [[ -n "$K8S_CONFIG" ]]; then
+    [[ "$K8S_CONFIG" == "~"* ]] && printf '%s\n' "${HOME}${K8S_CONFIG:1}" || printf '%s\n' "$K8S_CONFIG"
+    return 0
+  fi
+  [[ "${KUBECONFIG:-}" == *:* ]] || return 0
+
+  local ctx="$K8S_CONTEXT" f first="" IFS=:
+  [[ -n "$ctx" ]] || ctx="$(kubectl config current-context 2>/dev/null || true)"
+  for f in $KUBECONFIG; do
+    [[ -f "$f" ]] || continue
+    [[ -n "$first" ]] || first="$f"
+    [[ -n "$ctx" ]] || break
+    if command -v kubectl >/dev/null 2>&1; then
+      kubectl --kubeconfig "$f" config get-contexts "$ctx" >/dev/null 2>&1 && { printf '%s\n' "$f"; return 0; }
+    elif grep -qE "^[[:space:]-]*name:[[:space:]]*[\"']?${ctx}[\"']?[[:space:]]*$" "$f"; then
+      printf '%s\n' "$f"
+      return 0
+    fi
+  done
+  [[ -n "$ctx" && -n "$first" ]] && warn "Context '$ctx' not found in \$KUBECONFIG; using $first (set kubernetes.config)."
+  [[ -n "$first" ]] && printf '%s\n' "$first"
+  return 0
+}
+
+# Append the kubernetes provider's options to the caller's `args` (the
+# workspace_up array). Takes the caller's flags so explicit ones win.
+add_kubernetes_args() {
+  ensure_kubernetes_provider
+
+  local opt has_template=false
+  [[ -n "$K8S_CONTEXT" ]] && args+=(--provider-option "KUBERNETES_CONTEXT=$K8S_CONTEXT")
+  # Devsy saves it on the workspace, so ssh and IDE connections use it too.
+  local kubeconfig
+  kubeconfig="$(resolve_kubeconfig)"
+  [[ -n "$kubeconfig" ]] && args+=(--provider-option "KUBERNETES_CONFIG=$kubeconfig")
+  [[ -n "$K8S_NAMESPACE" ]] && args+=(--provider-option "KUBERNETES_NAMESPACE=$K8S_NAMESPACE")
+  for opt in ${K8S_OPTIONS[@]+"${K8S_OPTIONS[@]}"} "$@"; do
+    [[ "$opt" == POD_MANIFEST_TEMPLATE=* ]] && has_template=true
+  done
+  for opt in ${K8S_OPTIONS[@]+"${K8S_OPTIONS[@]}"}; do
+    args+=(--provider-option "$opt")
+  done
+
+  # No host Docker socket in a pod, and devsy would try to upload a bind
+  # mount's source: devcontainer.json takes the socket mount's type from this,
+  # so it becomes an empty tmpfs. kubernetes.docker adds a daemon sidecar.
+  export DEVENV_DOCKER_SOCK_MOUNT_TYPE="tmpfs"
+  if is_truthy "$K8S_DOCKER"; then
+    if [[ "$has_template" == true ]]; then
+      warn "kubernetes.docker is on but POD_MANIFEST_TEMPLATE is set; copy the docker sidecar from ${K8S_DIR}/docker.pod.yaml into your template."
+    else
+      args+=(--provider-option "POD_MANIFEST_TEMPLATE=${K8S_DIR}/docker.pod.yaml")
+    fi
+    # devcontainer.json reads DOCKER_HOST from this via ${localEnv:...}: the
+    # kubernetes provider resolves the config here on the host. (Devsy only
+    # takes --devcontainer-overlay with the docker provider.)
+    export DEVENV_DOCKER_HOST="tcp://127.0.0.1:2375"
+  fi
+
+  # Run the prebuilt image rather than building devcontainer.json in the
+  # cluster (the Dockerfile relies on BuildKit features).
+  case "$K8S_IMAGE" in
+    ""|none) ;;
+    *) has_flag --devcontainer-image "$@" || args+=(--devcontainer-image "$K8S_IMAGE") ;;
+  esac
+}
+
 # --------------------------------------------------------------------- up ---
 
 # workspace_up MODE [devsy flags...] — MODE is "up" (headless, may detach) or
@@ -274,6 +416,9 @@ workspace_up() {
   ! has_flag --workspace-folder "$@" && args+=(--workspace-folder "$WORKSPACE_FOLDER")
   is_truthy "$SSH_TUNNEL" && ! has_flag --ssh-tunnel "$@" && args+=(--ssh-tunnel)
   is_truthy "$SSH_GPG_FORWARDING" && ! has_flag --ssh-gpg-forwarding "$@" && args+=(--ssh-gpg-forwarding)
+
+  has_flag --provider "$@" || check_workspace_provider
+  ! has_flag --provider "$@" && is_kubernetes_provider && add_kubernetes_args "$@"
 
   # Dotfiles: devsy clones them on first create (it skips if already present;
   # use `./devsy.sh dotfiles` to update). A local dir without a remote is
@@ -462,6 +607,15 @@ print_config() {
   printf 'SSH tunnel:       %s\n' "$SSH_TUNNEL"
   printf 'GPG forwarding:   %s\n' "$SSH_GPG_FORWARDING"
   printf 'Extra up flags:   %s\n' "${UP_FLAGS[*]:-<none>}"
+  if is_kubernetes_provider; then
+    printf 'Kubernetes:\n'
+    printf '  context:        %s\n' "${K8S_CONTEXT:-<kubeconfig current context>}"
+    printf '  kubeconfig:     %s\n' "$(resolve_kubeconfig | grep . || echo '<$KUBECONFIG or ~/.kube/config>')"
+    printf '  namespace:      %s\n' "${K8S_NAMESPACE:-<provider default (devsy)>}"
+    printf '  image:          %s\n' "${K8S_IMAGE:-<built in the cluster>}"
+    printf '  docker sidecar: %s\n' "$K8S_DOCKER"
+    printf '  options:        %s\n' "${K8S_OPTIONS[*]:-<none>}"
+  fi
 }
 
 cmd_status() {
@@ -547,6 +701,12 @@ Setting (env var / JSON key)                       Current value
   DEVSY_DOTFILES              dotfiles.source        ${DOTFILES:-<none>}
   DEVSY_DOTFILES_TARGET_PATH  dotfiles.targetPath    ${DOTFILES_TARGET_PATH}
   DEVSY_DOTFILES_SCRIPT       dotfiles.script        ${DOTFILES_SCRIPT:-<auto-detect>}
+  DEVSY_K8S_CONTEXT           kubernetes.context     ${K8S_CONTEXT:-<current>}
+  DEVSY_K8S_CONFIG            kubernetes.config      ${K8S_CONFIG:-<\$KUBECONFIG>}
+  DEVSY_K8S_NAMESPACE         kubernetes.namespace   ${K8S_NAMESPACE:-<devsy>}
+  DEVSY_K8S_IMAGE             kubernetes.image       ${K8S_IMAGE:-<build in cluster>}
+  DEVSY_K8S_DOCKER            kubernetes.docker      ${K8S_DOCKER}
+  DEVSY_K8S_OPTIONS           kubernetes.options     ${K8S_OPTIONS[*]:-<none>}
 
 Dotfiles: a git URL (or a local checkout's origin remote) is cloned by devsy
 when the container is created. Devsy won't re-clone an existing checkout, so
@@ -554,6 +714,14 @@ run './devsy.sh dotfiles' to pick up changes. A local directory with no remote
 is copied in after an attached 'up', 'recreate', or 'reset'. The checkout is
 applied again on every container start: its install script if it has one,
 else 'mise dot apply' for mise dotfiles, else symlinks into \$HOME.
+
+Kubernetes: set workspace.provider to "kubernetes" (added on first use) or to
+a provider you added from it, and give it its own workspace.id. The pod runs
+kubernetes.image, the image './.devcontainer/build/build.nu --push' publishes,
+so the cluster must be able to pull it. kubernetes.docker adds a Docker daemon
+sidecar (privileged) since a pod has no host Docker socket. kubernetes.options
+passes any other provider option (STORAGE_CLASS, DISK_SIZE, RESOURCES, ...;
+'devsy provider get kubernetes' lists them).
 
 Examples:
   ./devsy.sh                      # Start workspace (detached)
@@ -566,6 +734,8 @@ Examples:
   DEVSY_DOTFILES=me/dotfiles ./devsy.sh recreate   # Use github.com/me/dotfiles
   ./devsy.sh hooks all            # Re-run onCreate, postCreate, postStart
   ./devsy.sh logs setup           # Follow setup/lifecycle logs
+  DEVSY_PROVIDER=kubernetes DEVSY_WORKSPACE_ID=devenv-k8s ./devsy.sh
+                                  # Start a workspace in the current kube context
 EOF
 }
 

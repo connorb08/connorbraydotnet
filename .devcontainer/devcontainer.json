@@ -25,14 +25,23 @@
 		"--network=host"
 	],
 	"mounts": [
-		"type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock",
+		// The host Docker socket. A Kubernetes workspace can't bind-mount host
+		// files, so devsy.sh turns this into an empty tmpfs there. (An object, not
+		// a string: devsy substitutes variables per field after parsing mounts.)
+		{
+			"type": "${localEnv:DEVENV_DOCKER_SOCK_MOUNT_TYPE:bind}",
+			"source": "/var/run/docker.sock",
+			"target": "/var/run/docker.sock"
+		},
 		"type=volume,source=devenv-home,target=/home/dev",
 		"type=volume,source=devenv-cache,target=/home/dev/.cache",
 		"type=volume,source=devenv-mise-installs,target=/home/dev/.local/share/mise/installs",
 		"type=volume,source=devenv-mise-system,target=/usr/local/share/mise"
 	],
 	"containerEnv": {
-		"DOCKER_HOST": "unix:///var/run/docker.sock",
+		// devsy.sh sets DEVENV_DOCKER_HOST on the host for a Kubernetes workspace,
+		// where Docker is a sidecar (kubernetes/docker.pod.yaml), not a socket.
+		"DOCKER_HOST": "${localEnv:DEVENV_DOCKER_HOST:unix:///var/run/docker.sock}",
 		"DOCKER_CONFIG": "/home/dev/.config/docker",
 		"DOTNET_ROOT": "/home/dev/.dotnet",
 		"NODE_VERSION": "26.3.0",

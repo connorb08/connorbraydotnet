@@ -1,0 +1,24 @@
+# Files devsy leaves out when it uploads this checkout to a workspace that
+# can't bind-mount it (the kubernetes provider). Same syntax as .dockerignore.
+#
+# Dependencies and build output: the workspace installs and builds its own,
+# and the host's copies hold host-platform binaries. node_modules also holds
+# bun's leftover symlinks that point outside the checkout, which devsy refuses.
+**/node_modules
+**/dist
+**/out-tsc
+**/coverage
+**/.coverage
+**/*.tsbuildinfo
+**/bin/Debug
+**/bin/Release
+**/obj
+.nx/cache
+.nx/workspace-data
+.nx/polygraph
+.wrangler
+.vitest
+tmp
+.DS_Store
+**/.DS_Store
+.claude/worktrees

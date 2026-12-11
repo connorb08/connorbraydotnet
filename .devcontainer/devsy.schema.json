@@ -27,8 +27,8 @@
 				"provider": {
 					"type": "string",
 					"default": "docker-rancher",
-					"examples": ["docker-rancher", "orbstack", "docker", "podman"],
-					"description": "Devsy provider. Env: DEVSY_PROVIDER."
+					"examples": ["docker-rancher", "orbstack", "docker", "podman", "kubernetes"],
+					"description": "Devsy provider. \"kubernetes\" (or a provider added from it) runs the workspace as a pod; see the kubernetes settings. Env: DEVSY_PROVIDER."
 				},
 				"folder": {
 					"type": "string",
@@ -70,6 +70,49 @@
 					"type": "boolean",
 					"default": true,
 					"description": "Forward the host gpg-agent into the workspace. Env: DEVSY_SSH_GPG_FORWARDING."
+				}
+			}
+		},
+		"kubernetes": {
+			"type": "object",
+			"additionalProperties": false,
+			"description": "Settings used when workspace.provider is devsy's kubernetes provider. Give that workspace its own workspace.id: an existing workspace keeps the provider it was created with.",
+			"properties": {
+				"context": {
+					"type": "string",
+					"description": "kubeconfig context to deploy to (KUBERNETES_CONTEXT). Unset: the current context. Env: DEVSY_K8S_CONTEXT."
+				},
+				"config": {
+					"type": "string",
+					"examples": ["~/.kube/config"],
+					"description": "kubeconfig file (KUBERNETES_CONFIG). Unset: $KUBECONFIG, or ~/.kube/config. Devsy can't read a $KUBECONFIG list, so ./devsy.sh then picks the listed file that defines the context. Env: DEVSY_K8S_CONFIG."
+				},
+				"namespace": {
+					"type": "string",
+					"description": "Namespace for the workspace pod and volume (KUBERNETES_NAMESPACE). Unset: devsy. Env: DEVSY_K8S_NAMESPACE."
+				},
+				"image": {
+					"type": "string",
+					"default": "065897469619.dkr.ecr.us-east-2.amazonaws.com/devenv:latest",
+					"description": "Prebuilt image the pod runs instead of building devcontainer.json in the cluster (publish it with .devcontainer/build/build.nu --push). It must be in a registry (devsy reads its config from there, not from a local Docker store; for a local cluster, push to a local registry such as localhost:5050/devenv:local; on macOS port 5000 is AirPlay) that the cluster can pull from, built for its CPU architecture. Empty or \"none\": let devsy build in the cluster. Env: DEVSY_K8S_IMAGE."
+				},
+				"docker": {
+					"type": "boolean",
+					"default": false,
+					"description": "Run a Docker daemon sidecar (docker:dind, privileged) in the pod and point DOCKER_HOST at it, since a pod has no host Docker socket. Its images last as long as the pod. Env: DEVSY_K8S_DOCKER."
+				},
+				"options": {
+					"type": "object",
+					"additionalProperties": { "type": ["string", "number", "boolean"] },
+					"examples": [
+						{
+							"STORAGE_CLASS": "gp3",
+							"DISK_SIZE": "50Gi",
+							"RESOURCES": "requests.cpu=2,requests.memory=8Gi",
+							"INACTIVITY_TIMEOUT": "2h"
+						}
+					],
+					"description": "Other kubernetes provider options, passed with --provider-option (run `devsy provider get kubernetes` for the list). Values must be single-line: give POD_MANIFEST_TEMPLATE a file path. Env: DEVSY_K8S_OPTIONS (space-separated KEY=VALUE)."
 				}
 			}
 		},

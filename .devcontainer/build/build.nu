@@ -89,8 +89,12 @@ def build-docker-config [] {
     let config = if ($src_config | path exists) { open --raw $src_config | from json } else { {} }
     let config = if ($config.credsStore? == "devsy") { $config | reject credsStore } else { $config }
     $config | to json | save ($dir | path join config.json)
-    if ($src | path join buildx | path exists) {
-        ^ln -s ($src | path join buildx) ($dir | path join buildx)
+    # Builder state, and the CLI plugins docker finds through DOCKER_CONFIG
+    # (Rancher Desktop installs buildx in ~/.docker/cli-plugins).
+    for entry in [buildx cli-plugins] {
+        if ($src | path join $entry | path exists) {
+            ^ln -s ($src | path join $entry) ($dir | path join $entry)
+        }
     }
     $dir
 }
